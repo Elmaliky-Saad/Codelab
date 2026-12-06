@@ -5,7 +5,8 @@ import Fixjs from "./Fixjs"
 export default function ShowContent(props){
     
     return  <div className="">
-    <iframe srcDoc={Fixjs(props.content)}
-     sandbox="allow-scripts"     height={"100%"} width={"700px"}/>
+    
+    <iframe srcDoc={Fixjs(props.content)} className="bg-dark"
+     sandbox="allow-scripts"     height={"100%"} width={"800px"}/>
      </div>
 }

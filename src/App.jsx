@@ -7,7 +7,17 @@ const tabs={
   "index.html":{
     path:"index.html",
     language:"html",
-    value:"<h1>hello to all</h1>"
+    value:`<!DOCTYPE html>
+   <html lang='en'>
+   <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document</title>
+   </head>
+  <body>
+  <h1>hello to html</h1>
+ </body>
+   </html>`
   },
   "style.css":{
     path:"style.css",
@@ -23,8 +33,8 @@ const tabs={
 
 function App() {
   const [val,setval]=useState({html:"",css:"",script:""})
-  const getvalues=(e,i)=>{
-    e=="index.html"?setval({...val,html:i}):e=="style.css"?setval({...val,css:i}):setval({...val,script:i})
+  const getvalues=(i)=>{
+    setval(i)
 }
   
   return <div className="d-flex">
