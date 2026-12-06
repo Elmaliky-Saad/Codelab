@@ -22,7 +22,7 @@ const tabs={
 }
 
 function App() {
-  const [val,setval]=useState({})
+  const [val,setval]=useState({html:"",css:"",script:""})
   const getvalues=(e,i)=>{
     e=="index.html"?setval({...val,html:i}):e=="style.css"?setval({...val,css:i}):setval({...val,script:i})
 }

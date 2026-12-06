@@ -10,11 +10,9 @@ export default function Editorfile(props){
     const file=props.tabs[currentfile]
      const editorreef=useRef(null)
      const handlemount=(editor,monaco)=>{
-        console.log("Hhh")
         editorreef.current=editor
      }
      const showvalue=()=>{
-        console.log(editorreef.current.getValue())
      }
     return <div className="d-flex">
         <div>
