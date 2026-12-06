@@ -1,6 +1,8 @@
 import { Editor } from "@monaco-editor/react";
 import { useRef, useState } from "react";
 
+import ShowContent from "./ShowContent";
+
 
 export default function Editorfile(props){
     const [content,setcontent]=useState("<h1>hello</h1>")
@@ -12,9 +14,10 @@ export default function Editorfile(props){
         editorreef.current=editor
      }
      const showvalue=()=>{
-        alert(editorreef.current.getValue())
+        console.log(editorreef.current.getValue())
      }
-    return <div>
+    return <div className="d-flex">
+        <div>
       <button onClick={()=>{
         setcurrentfile("index.html")
       }}>
@@ -30,7 +33,9 @@ export default function Editorfile(props){
       }}>
       switch language to js
       </button>
-      <button onClick={()=>{showvalue()}}>get value</button>
+      <button onClick={()=>{showvalue()
+        props.func(currentfile,editorreef.current.getValue())
+      }}>get value</button>
     <Editor height="90vh"
     theme="vs-dark"
     onChange={(e)=>{setcontent(e ?? "")
@@ -40,4 +45,6 @@ export default function Editorfile(props){
     defaultLanguage={file.language}
      defaultValue={file.value} />
      </div>
+     
+    </div>
 }
