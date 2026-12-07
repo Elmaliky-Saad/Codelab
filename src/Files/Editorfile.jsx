@@ -12,12 +12,11 @@ export default function Editorfile(props){
       script:props.tabs["script.js"].value})
     const file=props.tabs[currentfile]
      const editorreef=useRef(null)
+     const [runcount,setruncount]=useState(0)
      const handlemount=(editor,monaco)=>{
         editorreef.current=editor
      }
-     useEffect(()=>{
-props.func(allvalues)
-     },[allvalues])
+     
     return <div className="w-50">
         <div>
           <div>
@@ -36,6 +35,10 @@ props.func(allvalues)
       }}>
       switch language to js
       </button>
+      <button onClick={()=>{props.func(allvalues,runcount)
+        setruncount(runcount+1)
+      }
+      }>run</button>
       <div className="form-check form-switch">
       <label>{!theme?"dark-mode":"light-mode"}</label><input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
       </div>
