@@ -8,12 +8,23 @@ export default function Fixjs(attr){
 //     worker.onmessage=(message)=>{
 //     }
     return `<style>${attr.css}</style>${attr.html} <script>
-      const oldLog = console.log;
+      const oldLog = console.log
+      function format(arg) {
+  try {
+    if (arg instanceof Error) return arg.name + ": " + arg.message
+    if (arg === undefined) return "undefined"
+    if (typeof arg === "function") return "[Function " + (arg.name || "anonymous") + "]"
+    if (typeof arg === "object" && arg !== null) return JSON.stringify(arg)
+    return String(arg)
+  } catch (e) {
+    return "[Unserializable value]"
+  }
+}
      function callmethod(methode,oldmethode){ console[methode] = (...args) => {
         window.parent.postMessage({
           type: "console",
           method: methode,
-          message: args.map(arg =>typeof(arg)=="object" ?JSON.stringify(arg):String(arg)).join(" ")
+          message: args.map(format).join(" ")
         },"*");
         oldmethode(...args)
 }}
@@ -24,7 +35,7 @@ window.onerror = (message, source, lineno, colno, error) => {
   window.parent.postMessage({
     type: "console",
     method: "error",
-    message: message + " (Line: " + lineno + ")"
+    message: message 
   }, "*")
 }
   window.onunhandledrejection = (event) => {
@@ -33,6 +44,6 @@ window.onerror = (message, source, lineno, colno, error) => {
     method: "error",
     message: String(event.reason)
   }, "*")
-}
+}</script><script>
 ${fixjs}</script>`
 }

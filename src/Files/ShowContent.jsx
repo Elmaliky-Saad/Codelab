@@ -18,6 +18,7 @@ export default function ShowContent(props){
       setselectedproject()
     },[props.aff])
     useEffect(()=>{
+
       props.setter(currentproject)
     },[selectedproject])
     const consoleRef = useRef(null)
@@ -39,7 +40,7 @@ useEffect(() => {
   return () =>{
   window.removeEventListener("message", receiveMessage)
   }
-}, [])
+},[])
 
     return  <div className="container-fluid h-100 w-50">
     <iframe key={props.run} srcDoc={Fixjs(props.content)} className="bg-dark rounded"
