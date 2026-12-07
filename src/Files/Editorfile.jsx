@@ -1,3 +1,4 @@
+
 import { Editor } from "@monaco-editor/react";
 import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -8,8 +9,9 @@ export default function Editorfile(props){
     const [content,setcontent]=useState("<h1>hello</h1>")
     const [currentfile,setcurrentfile]=useState("index.html")
     const [theme,settheme]=useState(true)
+     const [idproject,setidproject]=useState()
     const [allvalues,setallvalues]=useState({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
-      script:props.tabs["script.js"].value})
+      js:props.tabs["script.js"].value})
     const file=props.tabs[currentfile]
      const editorreef=useRef(null)
      const [runcount,setruncount]=useState(0)
@@ -17,9 +19,14 @@ export default function Editorfile(props){
         editorreef.current=editor
      }
      
-    return <div className="w-50">
+     useEffect(()=>{
+      props.current&&setidproject(props.current.id)
+      props.current?setallvalues(props.current):setallvalues(allvalues)
+     },[props.current])
+    
+    return <div className="w-50 p-3 bg-dark rounded h-100 ">
         <div>
-          <div>
+          <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
       <button className={currentfile=="index.html"?"btn btn-danger":"btn btn-outline-danger"} onClick={()=>{
         setcurrentfile("index.html")
       }}>
@@ -35,23 +42,22 @@ export default function Editorfile(props){
       }}>
       switch language to js
       </button>
-      <button onClick={()=>{props.func(allvalues,runcount)
+      <button className="btn btn-success" onClick={()=>{props.func(allvalues,runcount)
         setruncount(runcount+1)
-      }
-      }>run</button>
-      <div className="form-check form-switch">
-      <label>{!theme?"dark-mode":"light-mode"}</label><input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
+      }}>Run</button>
+      <div className="form-check form-switch ms-2">
+      <label className="form-check-label text-light">{!theme?"dark-mode":"light-mode"}</label><input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
       </div>
       </div>
     <Editor height="90vh"
     theme={theme?"vs-dark":"vs-light"}
     onChange={(e)=>{setallvalues(currentfile=="index.html"?{...allvalues,html:e}:currentfile=="style.css"?
-     {...allvalues,css:e}:{...allvalues,script:e})
+     {...allvalues,css:e}:{...allvalues,js:e})
     }}
     onMount={handlemount}
     path={file.path}
     defaultLanguage={file.language}
-     defaultValue={file.value} />
+    value={allvalues[currentfile.split(".")[1]]} />
      </div>
      
     </div>

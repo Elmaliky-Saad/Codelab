@@ -32,16 +32,18 @@ const tabs={
 }
 
 function App() {
-  const [val,setval]=useState({html:"",css:"",script:""})
+  const [val,setval]=useState({html:"",css:"",js:""})
   const  [allthing,setallthing]=useState(0)
+  const [currentproject,setcurrentproject]=useState()
   const getvalues=(i,e)=>{
     setval(i)
     setallthing(e)
 }
+
   
-  return <div className="d-flex">
-    <Editorfile tabs={tabs} func={getvalues}/>
-   <ShowContent content={val} key={allthing}/>
+return <div className="d-flex w-100 vh-100">
+    <Editorfile tabs={tabs} func={getvalues} current={currentproject}/>
+   <ShowContent content={val} run={allthing}  setter={setcurrentproject}/>
 
   </div>
   
