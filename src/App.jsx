@@ -33,20 +33,18 @@ const tabs={
 
 function App() {
   const [val,setval]=useState({html:"",css:"",js:""})
+  const [datasave,setdatasave]=useState(val)
   const  [allthing,setallthing]=useState(0)
+  const [validation,setvalidation]=useState(false)
   const [currentproject,setcurrentproject]=useState()
   const getvalues=(i,e)=>{
     setval(i)
+    setdatasave(i)
     setallthing(e)
 }
-
-  
 return <div className="d-flex w-100 vh-100">
-    <Editorfile tabs={tabs} func={getvalues} current={currentproject}/>
-   <ShowContent content={val} run={allthing}  setter={setcurrentproject}/>
-
+    <Editorfile tabs={tabs} valuessetter={setdatasave} setter={setvalidation} func={getvalues} current={currentproject}/>
+   <ShowContent content={val}  saving={datasave} run={allthing} affsetter={setvalidation} aff={validation} setter={setcurrentproject}/>
   </div>
-  
 }
-
 export default App

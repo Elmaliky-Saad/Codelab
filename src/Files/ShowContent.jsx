@@ -14,6 +14,10 @@ export default function ShowContent(props){
       getprojects().then(data=>setproject(data))
     },[])
     useEffect(()=>{
+      document.getElementById("select").defaultValue=false
+      setselectedproject()
+    },[props.aff])
+    useEffect(()=>{
       props.setter(currentproject)
     },[selectedproject])
     const consoleRef = useRef(null)
@@ -36,6 +40,7 @@ useEffect(() => {
   window.removeEventListener("message", receiveMessage)
   }
 }, [])
+
     return  <div className="container-fluid h-100 w-50">
     <iframe key={props.run} srcDoc={Fixjs(props.content)} className="bg-dark rounded"
      sandbox="allow-scripts" ref={verify}    height={"70%"} width={"800px"}/>
@@ -43,22 +48,22 @@ useEffect(() => {
         <button className="btn btn-outline-secondary me-2" onClick={() => setLogs([])}>
   Clear console
 </button>
-<input className="form-control d-inline-block w-auto me-2" type="text" placeholder="project name" onChange={(e)=>{setprojectname(e.target.value)}} required/>
-<button className="btn btn-primary me-2" onClick={()=>{if(projectname=="")return
-  const project={id:selectedproject?currentproject.id:Date.now(),name:selectedproject?currentproject.name:projectname,...props.content}
+<input id="name" defaultValue={selectedproject&&currentproject.name} className="form-control d-inline-block w-auto me-2" type="text" placeholder="project name" onChange={(e)=>{setprojectname(e.target.value)}} required/>
+<button className="btn btn-primary me-2" onClick={()=>{if(projectname=="" && !selectedproject)return
+  const project={id:selectedproject?currentproject.id:Date.now(),name:selectedproject&&!projectname?currentproject.name:projectname,...props.saving}
   addproject(project)
-    setproject(selectedproject?projects.map(i=>i.id==selectedproject?currentproject:i):[...projects,project])
+    setproject(selectedproject?projects.map(i=>i.id==selectedproject?project:i):[...projects,project])
     setprojectname("")
-    console.log("hhel")
-    setselectedproject(null)
-    document.getElementById("select").value=null
-    }}>{!selectedproject?"save":"modify" }</button>
-  <select id="select" className="form-select d-inline-block w-auto me-2" onChange={(e)=>{setselectedproject(e.target.value)}}>
-    <option value={null}>--choisir un projet--</option>
+    setselectedproject()
+    document.getElementById("name").defaultValue=""
+    document.getElementById("select").defaultValue=false
+    }}>{!selectedproject||props.aff?"save":"modify" }</button>
+  <select id="select" className="form-select d-inline-block w-auto me-2" onChange={(e)=>{props.affsetter(false)
+    setselectedproject(e.target.value)}}>
+    <option value={false}>--choisir un projet--</option>
     {projects.map(i=><option value={i.id}>{i.name}</option>)}
   </select>
   <button className="btn btn-danger" onClick={()=>{deleteproject(Number(selectedproject)).then(()=>setproject(projects.filter(i=>i.id!=selectedproject)))
-    
   }}>delete project</button>
 <div
   ref={consoleRef}

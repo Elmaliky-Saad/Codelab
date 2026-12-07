@@ -24,7 +24,7 @@ window.onerror = (message, source, lineno, colno, error) => {
   window.parent.postMessage({
     type: "console",
     method: "error",
-    message: message + " (Line: " + (+lineno-37) + ")"
+    message: message + " (Line: " + lineno + ")"
   }, "*")
 }
   window.onunhandledrejection = (event) => {
