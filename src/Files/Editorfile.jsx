@@ -1,8 +1,7 @@
 
 import { Editor } from "@monaco-editor/react";
-import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from "react";
-
-import ShowContent from "./ShowContent";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { getprojects } from "./Db";
 
 
 export default function Editorfile(props){
@@ -10,6 +9,7 @@ export default function Editorfile(props){
     const [currentfile,setcurrentfile]=useState("index.html")
     const [theme,settheme]=useState(true)
      const [idproject,setidproject]=useState()
+     const [projectineditor,setprojectineditor]=useState([])
     const [allvalues,setallvalues]=useState({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
       js:props.tabs["script.js"].value})
     const file=props.tabs[currentfile]
@@ -18,12 +18,11 @@ export default function Editorfile(props){
      const handlemount=(editor,monaco)=>{
         editorreef.current=editor
      }
-     
      useEffect(()=>{
       props.current&&setidproject(props.current.id)
       props.current?setallvalues(props.current):setallvalues(allvalues)
      },[props.current])
-    return <div className="w-50 p-3 bg-dark rounded h-100 ">
+    return <div className=" p-3 bg-dark rounded h-100 ">
         <div>
           <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
       <button className={currentfile=="index.html"?"btn btn-danger":"btn btn-outline-danger"} onClick={()=>{
@@ -46,13 +45,17 @@ export default function Editorfile(props){
       }}>Run</button>
       <button onClick={()=>{setallvalues({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
       js:props.tabs["script.js"].value})
-      props.setter(true)}}>New project</button>
+      props.setter(true)
+      window.location.hash=""
+      }}>New project</button>
       <div className="form-check form-switch ms-2">
       <label className="form-check-label text-light">{!theme?"dark-mode":"light-mode"}</label><input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
       </div>
       </div>
-    <Editor height="90vh"
-    theme={theme?"vs-dark":"vs-light"}
+
+    <Editor height="85vh"
+    width={"100%"}
+    theme={theme?"vs-dark":"vs"}
     onChange={(e)=>{const values=currentfile=="index.html"?{...allvalues,html:e}:currentfile=="style.css"?
      {...allvalues,css:e}:{...allvalues,js:e}
       props.valuessetter(values)

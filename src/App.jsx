@@ -2,7 +2,7 @@ import { useState } from "react"
 import Editorfile from "./Files/Editorfile"
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 import ShowContent from "./Files/ShowContent"
-
+import { Group, Panel, Separator } from "react-resizable-panels"
 const tabs={
   "index.html":{
     path:"index.html",
@@ -42,9 +42,16 @@ function App() {
     setdatasave(i)
     setallthing(e)
 }
-return <div className="d-flex w-100 vh-100">
-    <Editorfile tabs={tabs} valuessetter={setdatasave} setter={setvalidation} func={getvalues} current={currentproject}/>
-   <ShowContent content={val}  saving={datasave} run={allthing} affsetter={setvalidation} aff={validation} setter={setcurrentproject}/>
-  </div>
+return <Group orientation="horizontal" style={{ height: "100vh" }}>
+  <Panel defaultSize="100%" minSize="20%">
+   <Editorfile tabs={tabs} valuessetter={setdatasave} setter={setvalidation} func={getvalues} current={currentproject}/>
+  </Panel>
+  <Separator style={{ width:6, background: "#444" }} />
+  <Panel defaultSize="100%" minSize="20%">
+      <ShowContent content={val}  saving={datasave} run={allthing} affsetter={setvalidation} aff={validation} setter={setcurrentproject}/>
+
+  </Panel>
+</Group>
+
 }
 export default App
