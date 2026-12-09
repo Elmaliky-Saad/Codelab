@@ -17,7 +17,9 @@ export default function ShowContent(props){
       setLogs([])
     },[props.run])
       const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.location.hash.slice(1)))
-      
+      if(decoded){
+        
+      }
       const currentproject=decoded?{html:decoded.html,css:decoded.css,js:decoded.js}:projects.find(i=>i.id==selectedproject)
        useEffect(()=>{
         
@@ -60,8 +62,8 @@ useEffect(()=>{
   worker.onmessage=(e)=>{
     clearTimeout(timer)
     worker.terminate()
-    setLogs([...logs,{method:e.data.error?"error":"log",
-      message:e.data.error?e.data.error:JSON.stringify(e.data.results)
+    setLogs([...logs,{method:e.data.error?"error":"test",
+      message:e.data.error?e.data.error:e.data.results
     }].slice(-200))
   }
   worker.postMessage({code:props.content.js,tests:props.extest,fnname:JSON.parse(exselected).fnname})
@@ -145,7 +147,10 @@ const sharelinking=()=>{
     <p key={index} className={log.method=="error"?"text-danger ":log.method=="warn"?"text-warning":"text-light"}>
         {log.method=="error"&&"Err: "}
         {log.method=="warn"&&"Warning: "}
-        {log.message}</p>
+        {log.method=="test"&&`test result: ${log.message.filter(l=>l.passed).length}/3`}
+        {log.method!="test"?log.message:log.message.map(i=><p className={i.passed?"text-success":"text-danger"}>
+          {`test ${log.message.indexOf(i)+1} : ${JSON.stringify(i)} ${i.passed?"✓":"X"}`}
+        </p>)}</p>
   ))}
 </div>
   

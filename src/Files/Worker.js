@@ -8,7 +8,7 @@
             return {
                 expected: test.result,
                 actual:actual,
-                passed: actual == test.result
+                passed: JSON.stringify(actual) === JSON.stringify(test.result)
             }
         })
         self.postMessage({ results })
