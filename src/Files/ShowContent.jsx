@@ -4,19 +4,30 @@ import  { getprojects,addproject, deleteproject } from "./Db"
 import { useParams } from "react-router-dom"
 import LZString from "lz-string"
 import { Group, Panel, Separator } from "react-resizable-panels"
+import { exercises } from "./Exercises"
 export default function ShowContent(props){
     
     const [logs, setLogs] = useState([])
     const [projects,setproject]=useState([])
     const [selectedproject,setselectedproject]=useState()
     const [projectname,setprojectname]=useState("")
+    const [exselected,setexselected]=useState("false")
+   
     useEffect(()=>{
       setLogs([])
     },[props.run])
       const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.location.hash.slice(1)))
       
       const currentproject=decoded?{html:decoded.html,css:decoded.css,js:decoded.js}:projects.find(i=>i.id==selectedproject)
-      console.log(currentproject)
+       useEffect(()=>{
+        
+     if(exselected!="false"){
+       alert(JSON.parse(exselected).enonce)
+       props.setextest(JSON.parse(exselected))
+       props.setextest(JSON.parse(exselected).tests)
+       props.setter({html:props.exstart["index.html"].value,css:props.exstart["style.css"].value,js:JSON.parse(exselected).instruction})
+     }
+    },[exselected])
       useEffect(()=>{
         props.setter(currentproject)
     },[currentproject])
@@ -38,8 +49,31 @@ export default function ShowContent(props){
     behavior: "smooth"
   });
 }, [logs])
+
+useEffect(()=>{
+  if(!props.extest) return
+  const worker = new Worker(new URL("./Worker.js", import.meta.url),{type:"module"})
+  const timer = setTimeout(()=>{
+    worker.terminate()
+    setLogs([...logs,{method:"error",message:"Timeout: tests took too long"}].slice(-200))
+  },2000)
+  worker.onmessage=(e)=>{
+    clearTimeout(timer)
+    worker.terminate()
+    setLogs([...logs,{method:e.data.error?"error":"log",
+      message:e.data.error?e.data.error:JSON.stringify(e.data.results)
+    }].slice(-200))
+  }
+  worker.postMessage({code:props.content.js,tests:props.extest,fnname:JSON.parse(exselected).fnname})
+  return ()=>{
+    clearTimeout(timer)
+    worker.terminate()
+  }
+},[props.run,props.content])
+
 useEffect(() => {
   const receiveMessage = (event) => {
+    if (!event.data) return
     if(!["log","warn","error"].includes(event.data.method))return
     if(event.source !== verify.current.contentWindow)return
     if (!event.data || event.data.type !== "console") return
@@ -52,15 +86,15 @@ useEffect(() => {
   window.removeEventListener("message", receiveMessage)
   }
 },[])
+
 const sharelinking=()=>{
   const h=LZString.compressToEncodedURIComponent(JSON.stringify(currentproject))
   navigator.clipboard.writeText(window.location.origin+"/#"+h)
 
   alert("link copied")
 }
-
     return  <Group orientation="vertical" style={{ height: "100%" }}>
-      <Panel defaultSize="70%">{<div><input id="name" defaultValue={selectedproject?currentproject.name:""} className="form-control d-inline-block w-auto me-2" type="text" placeholder="project name" onChange={(e)=>{setprojectname(e.target.value)}} required/>
+      <Panel defaultSize="70%">{<div><input id="name" defaultValue={currentproject?currentproject.name:""} className="form-control d-inline-block w-auto me-2" type="text" placeholder="project name" onChange={(e)=>{setprojectname(e.target.value)}} required/>
 <button className="btn btn-primary me-2" onClick={()=>{
    if(!selectedproject && !projectname){
     alert("project name required")
@@ -71,7 +105,7 @@ const sharelinking=()=>{
     setproject(selectedproject?projects.map(i=>i.id==selectedproject?project:i):[...projects,project])
     setprojectname("")
     setselectedproject()
-    document.getElementById("name").defaultValue=""
+    document.getElementById("name").value=""
     document.getElementById("select").defaultValue=false
     }}>{!selectedproject||props.aff?"save":"modify"}</button>
   <select id="select" className="form-select d-inline-block w-auto me-2" onChange={(e)=>{props.affsetter(false)
@@ -80,10 +114,17 @@ const sharelinking=()=>{
     <option value={false}>--choisir un projet--</option>
     {projects.map(i=><option value={i.id}>{i.name}</option>)}
   </select>
-  {selectedproject&&<button onClick={()=>{sharelinking()}}>share via link</button>}
+  {currentproject&&<button onClick={()=>{sharelinking()}}>share via link</button>}
   <button className="btn btn-danger" onClick={()=>{deleteproject(Number(selectedproject)).then(()=>setproject(projects.filter(i=>i.id!=selectedproject)))
   }}>delete project</button>
-    <iframe key={props.run} srcDoc={Fixjs(props.content)} className="bg-dark rounded"
+  <select onChange={(e)=>{
+     setexselected(e.target.value)
+  }}>
+    <option value={false}>--choisir un exercice--</option>
+    {exercises.map(i=><option value={JSON.stringify(i)}>{i.title}</option>)}
+  </select>
+  {exselected!="false"&&<button onClick={()=>alert(JSON.parse(exselected).enonce)}>read again</button>}
+    <iframe key={props.run} srcDoc={Fixjs(props.content,props.extest&&props.extest)} className="bg-dark rounded"
      sandbox="allow-scripts" ref={verify} height={"800px"} width={"100%"}/> 
      </div>}</Panel>
       <Separator style={{ height: 6, background: "#444" }} />

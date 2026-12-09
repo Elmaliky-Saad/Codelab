@@ -33,9 +33,10 @@ const tabs={
 
 function App() {
   const [val,setval]=useState({html:"",css:"",js:""})
-  const [datasave,setdatasave]=useState(val)
+  const [datasave,setdatasave]=useState({html:tabs["index.html"].value,css:tabs["style.css"].value,js:tabs["script.js"].value})
   const  [allthing,setallthing]=useState(0)
   const [validation,setvalidation]=useState(false)
+  const [extest,setextest]=useState()
   const [currentproject,setcurrentproject]=useState()
   const getvalues=(i,e)=>{
     setval(i)
@@ -44,11 +45,11 @@ function App() {
 }
 return <Group orientation="horizontal" style={{ height: "100vh" }}>
   <Panel defaultSize="100%" minSize="20%">
-   <Editorfile tabs={tabs} valuessetter={setdatasave} setter={setvalidation} func={getvalues} current={currentproject}/>
+   <Editorfile extest={extest} setextest={setextest} tabs={tabs} valuessetter={setdatasave} setter={setvalidation} func={getvalues} current={currentproject}/>
   </Panel>
   <Separator style={{ width:6, background: "#444" }} />
   <Panel defaultSize="100%" minSize="20%">
-      <ShowContent content={val}  saving={datasave} run={allthing} affsetter={setvalidation} aff={validation} setter={setcurrentproject}/>
+      <ShowContent extest={extest} setextest={setextest} exstart={tabs} content={val}  saving={datasave} run={allthing} affsetter={setvalidation} aff={validation} setter={setcurrentproject}/>
 
   </Panel>
 </Group>

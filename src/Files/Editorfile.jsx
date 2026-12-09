@@ -9,9 +9,9 @@ export default function Editorfile(props){
     const [currentfile,setcurrentfile]=useState("index.html")
     const [theme,settheme]=useState(true)
      const [idproject,setidproject]=useState()
-     const [projectineditor,setprojectineditor]=useState([])
     const [allvalues,setallvalues]=useState({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
       js:props.tabs["script.js"].value})
+     
     const file=props.tabs[currentfile]
      const editorreef=useRef(null)
      const [runcount,setruncount]=useState(0)
@@ -22,6 +22,7 @@ export default function Editorfile(props){
       props.current&&setidproject(props.current.id)
       props.current?setallvalues(props.current):setallvalues(allvalues)
      },[props.current])
+    
     return <div className=" p-3 bg-dark rounded h-100 ">
         <div>
           <div className="d-flex flex-wrap gap-2 align-items-center mb-3">

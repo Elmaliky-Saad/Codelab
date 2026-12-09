@@ -1,12 +1,8 @@
-export default function Fixjs(attr){
-    const fixjs=attr.js.replaceAll(/<\/script>|<\/SCRIPT>|<\/script >/g,"X")
-//     const worker = new Worker(
-//     new URL("./Worker.js", import.meta.url)
-// );
+export default function Fixjs(attr,ex="empty"){
 
-//     worker.postMessage(attr.script)
-//     worker.onmessage=(message)=>{
-//     }
+    const fixjs=attr.js.replaceAll(/<\/script>|<\/SCRIPT>|<\/script >/g,"X")
+  
+
     return `<style>${attr.css}</style>${attr.html} <script>
       const oldLog = console.log
       function format(arg) {
