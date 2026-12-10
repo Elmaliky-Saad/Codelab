@@ -4,7 +4,7 @@ import Fixjs from "./Fixjs"
 import  { getprojects,addproject, deleteproject } from "./Db"
 import { useParams } from "react-router-dom"
 import LZString from "lz-string"
-import { Group, Panel, Separator } from "react-resizable-panels"
+import { Group, Panel, Separator, useIsResizing } from "react-resizable-panels"
 import { exercises } from "./Exercises"
 export default function ShowContent(props){
     
@@ -14,12 +14,20 @@ export default function ShowContent(props){
     const [projectname,setprojectname]=useState("")
     const [exselected,setexselected]=useState("false")
    const [jsxvalue,setjsxvalue]=useState("")
+   const [counter,setcounter]=useState(0)
     useEffect(()=>{
       setLogs([])
     },[props.run])
    useEffect(()=>{
-    const newvalues=async()=>{const abx=await Fixjs(props.content,props.extest&&props.extest)
-    setjsxvalue(abx)}
+  const newvalues=async()=>{try{const abx=await Fixjs(props.content,props.extest&&props.extest)
+    setjsxvalue(abx)
+    setcounter(counter+1)
+  }
+    catch(err){
+       const first=err.errors?.[0]
+      const message=first?first.text:err.message
+      setLogs([...logs,{method:"error",message}].slice(-200))
+    }}
     newvalues()
    },[props.content,props.extest,props.run])
       const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.location.hash.slice(1)))
@@ -119,7 +127,7 @@ const sharelinking=()=>{
     setselectedproject()
     document.getElementById("name").value=""
     document.getElementById("select").defaultValue=false
-    }}>{!selectedproject||props.aff?"save":"modify"}</button>
+    }}>{!currentproject||props.aff?"save":"modify"}</button>
               <select id="select" className="form-select form-select-sm w-auto" onChange={(e)=>{props.affsetter(false)
   window.location.hash=""
     setselectedproject(e.target.value?e.target.value:false)}}>
@@ -140,7 +148,7 @@ const sharelinking=()=>{
           </div>
           <div className="card shadow-sm overflow-hidden">
             <div className="card-body p-0">
-              <iframe key={props.run} srcDoc={jsxvalue} className="w-100 bg-dark border-0"
+              <iframe key={counter} srcDoc={jsxvalue} className="w-100 bg-dark border-0"
      sandbox="allow-scripts" ref={verify} height={"800px"} width={"100%"}/> 
             </div>
           </div>

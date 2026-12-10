@@ -49,8 +49,9 @@ export default function Editorfile(props){
       props.setter(true)
       window.location.hash=""
       }}>New project</button>
-      <div className="form-check form-switch ms-auto mb-0 d-flex align-items-center gap-2">
-      <label className="form-check-label text-dark small">{!theme?"dark-mode":"light-mode"}</label><input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
+      <div className="form-check form-switch ms-auto mb-0 d-flex  align-items-center gap-4">
+      <label className="form-check-label text-light small me-4">{!theme?"dark-mode":"light-mode"}</label>
+      <input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
       </div>
       </div>
 
