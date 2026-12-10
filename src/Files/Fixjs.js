@@ -1,7 +1,10 @@
-export default function Fixjs(attr,ex="empty"){
+import { compileJSX } from "./Esbuild"
+
+export default async function Fixjs(attr,ex="empty"){
 
     const fixjs=attr.js.replaceAll(/<\/script>|<\/SCRIPT>|<\/script >/g,"X")
-  
+
+   const neewjs=await compileJSX(fixjs)
 
     return `<style>${attr.css}</style>${attr.html} <script>
       const oldLog = console.log
@@ -40,6 +43,11 @@ window.onerror = (message, source, lineno, colno, error) => {
     method: "error",
     message: String(event.reason)
   }, "*")
-}</script><script>
-${fixjs}</script>`
+}</script><script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script><script>
+${neewjs}</script>
+<script>
+    const root = ReactDOM.createRoot(document.getElementById("root"))
+    root.render(React.createElement(App))
+</script>`
 }

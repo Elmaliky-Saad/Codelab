@@ -23,37 +23,38 @@ export default function Editorfile(props){
       props.current?setallvalues(props.current):setallvalues(allvalues)
      },[props.current])
     
-    return <div className=" p-3 bg-dark rounded h-100 ">
+    return <div className="p-3 bg-dark bg-light rounded shadow-sm h-100 border">
         <div>
-          <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
-      <button className={currentfile=="index.html"?"btn btn-danger":"btn btn-outline-danger"} onClick={()=>{
+          <div className="d-flex bg-dark flex-wrap gap-2 align-items-center mb-3 p-2  rounded border">
+      <button className={currentfile=="index.html"?"btn btn-sm btn-danger":"btn btn-sm btn-outline-danger"} onClick={()=>{
         setcurrentfile("index.html")
       }}>
       switch language to html
       </button>
-    <button className={currentfile=="style.css"?"btn btn-info":"btn btn-outline-info"} onClick={()=>{
+    <button className={currentfile=="style.css"?"btn btn-sm btn-info":"btn btn-sm btn-outline-info"} onClick={()=>{
         setcurrentfile("style.css")
       }}>
       switch language to css
       </button>
-      <button className={currentfile=="script.js"?"btn btn-warning":"btn btn-outline-warning"} onClick={()=>{
+      <button className={currentfile=="script.js"?"btn btn-sm btn-warning":"btn btn-sm btn-outline-warning"} onClick={()=>{
         setcurrentfile("script.js")
       }}>
       switch language to js
       </button>
-      <button className="btn btn-success" onClick={()=>{props.func(allvalues,runcount)
+      <button className="btn btn-success btn-sm px-4 fw-semibold ms-2" onClick={()=>{props.func(allvalues,runcount)
         setruncount(runcount+1)
       }}>Run</button>
-      <button onClick={()=>{setallvalues({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
+      <button className="btn btn-outline-light btn-sm" onClick={()=>{setallvalues({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
       js:props.tabs["script.js"].value})
       props.setter(true)
       window.location.hash=""
       }}>New project</button>
-      <div className="form-check form-switch ms-2">
-      <label className="form-check-label text-light">{!theme?"dark-mode":"light-mode"}</label><input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
+      <div className="form-check form-switch ms-auto mb-0 d-flex align-items-center gap-2">
+      <label className="form-check-label text-dark small">{!theme?"dark-mode":"light-mode"}</label><input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
       </div>
       </div>
 
+    <div className="rounded overflow-hidden shadow-sm border">
     <Editor height="85vh"
     width={"100%"}
     theme={theme?"vs-dark":"vs"}
@@ -66,6 +67,7 @@ export default function Editorfile(props){
     path={file.path}
     defaultLanguage={file.language}
     value={allvalues[currentfile.split(".")[1]]} />
+    </div>
      </div>
      
     </div>

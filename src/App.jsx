@@ -15,7 +15,9 @@ const tabs={
   <title>Document</title>
    </head>
   <body>
-  <h1>hello to html</h1>
+  <div id="root">
+  <h1>hello to html</h1></div>
+  
  </body>
    </html>`
   },
