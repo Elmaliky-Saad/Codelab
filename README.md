@@ -27,7 +27,7 @@ Tout se passe cote client, il n'y a pas de serveur. Le code tape par l'utilisate
 
 # Architecture technique du projet
 
-<img width="1415" height="704" alt="code lab arch" src="https://github.com/user-attachments/assets/e808781e-6e5f-4e16-a9a2-0c5050b1ced1" />
+<img width="1415" height="704" alt="arch" src="https://github.com/user-attachments/assets/d103d88f-8c3c-47e5-b8d0-390ad8bb3d57" />
 
 # Prerequis
 [![React](https://img.shields.io/badge/React-blue?style=for-the-badge&logo=react)](https://react.dev/)
