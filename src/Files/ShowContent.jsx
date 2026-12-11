@@ -16,9 +16,10 @@ export default function ShowContent(props){
    const [jsxvalue,setjsxvalue]=useState("")
    const [counter,setcounter]=useState(0)
     useEffect(()=>{
-      setLogs([])
+      
     },[props.run])
    useEffect(()=>{
+    setLogs([])
   const newvalues=async()=>{try{const abx=await Fixjs(props.content,props.extest&&props.extest)
     setjsxvalue(abx)
     setcounter(counter+1)
@@ -26,14 +27,13 @@ export default function ShowContent(props){
     catch(err){
        const first=err.errors?.[0]
       const message=first?first.text:err.message
-      setLogs([...logs,{method:"error",message}].slice(-200))
+      setLogs(prev=>[...prev,{method:"error",message}].slice(-200))
     }}
     newvalues()
    },[props.content,props.extest,props.run])
       const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.location.hash.slice(1)))
       const currentproject=decoded?{html:decoded.html,css:decoded.css,js:decoded.js}:projects.find(i=>i.id==selectedproject)
        useEffect(()=>{
-        
      if(exselected!="false"){
        alert(JSON.parse(exselected).enonce)
        props.setextest(JSON.parse(exselected))
@@ -48,8 +48,10 @@ export default function ShowContent(props){
       getprojects().then(data=>setproject(data))
     },[])
     useEffect(()=>{
-      document.getElementById("select").defaultValue=false
-      setselectedproject(false)
+      if(props.aff){document.getElementById("select").value=false
+      document.getElementById("ex").value=false
+      props.setextest(undefined)
+      setselectedproject(false)}
     },[props.aff])
     useEffect(()=>{
       props.setter(currentproject)
@@ -68,12 +70,12 @@ useEffect(()=>{
   const worker = new Worker(new URL("./Worker.js", import.meta.url),{type:"module"})
   const timer = setTimeout(()=>{
     worker.terminate()
-    setLogs([...logs,{method:"error",message:"Timeout: tests took too long"}].slice(-200))
+    setLogs(prev=>[...prev,{method:"error",message:"Timeout: tests took too long"}].slice(-200))
   },2000)
   worker.onmessage=(e)=>{
     clearTimeout(timer)
     worker.terminate()
-    setLogs([...logs,{method:e.data.error?"error":"test",
+    setLogs(prev=>[...prev,{method:e.data.error?"error":"test",
       message:e.data.error?e.data.error:e.data.results
     }].slice(-200))
   }
@@ -92,7 +94,7 @@ useEffect(() => {
     if (!event.data || event.data.type !== "console") return
     if (typeof event.data.message !== "string") return
     const log = { method: event.data.method, message: event.data.message.slice(0, 2000)}
-    setLogs([...logs, log].slice(-200))
+    setLogs(prev=>[...prev, log].slice(-200))
   }
   window.addEventListener("message", receiveMessage)
   return () =>{
@@ -124,38 +126,40 @@ const sharelinking=()=>{
     document.getElementById("name").value=""
     document.getElementById("select").defaultValue=false
     }}>{selectedproject==false || selectedproject=="false"?"save":"modify"}</button>
-              <select id="select" className="form-select form-select-sm w-auto" onChange={(e)=>{props.affsetter(false)
-  window.location.hash=""
+      <select id="select" className="form-select form-select-sm w-auto" onChange={(e)=>{props.affsetter(false)
+      window.location.hash=""
     setselectedproject(e.target.value)}}>
-                <option value={false}>--choisir un projet--</option>
-                {projects.map(i=><option value={i.id}>{i.name}</option>)}
-              </select>
-              {(currentproject&& selectedproject)&&<button className="btn btn-outline-primary btn-sm" onClick={()=>{sharelinking()}}>share via link</button>}
-              <button className="btn btn-danger btn-sm" onClick={()=>{deleteproject(Number(selectedproject)).then(()=>setproject(projects.filter(i=>i.id!=selectedproject)))
+      <option value={false}>--choisir un projet--</option>
+      {projects.map(i=><option value={i.id}>{i.name}</option>)}
+    </select>
+    {(currentproject&& selectedproject)&&<button className="btn btn-outline-primary btn-sm" onClick={()=>{sharelinking()}}>share via link</button>}
+    <button className="btn btn-danger btn-sm" onClick={()=>{deleteproject(Number(selectedproject)).then(()=>setproject(projects.filter(i=>i.id!=selectedproject)))
   }}>delete project</button>
-              <select className="form-select form-select-sm w-auto" onChange={(e)=>{
+              <select className="form-select form-select-sm w-auto" id="ex" onChange={(e)=>{
      setexselected(e.target.value)
+     props.affsetter(false)
+     e.target.value=="false"&&props.setextest(undefined)
   }}>
-                <option value={false}>--choisir un exercice--</option>
-                {exercises.map(i=><option value={JSON.stringify(i)}>{i.title}</option>)}
-              </select>
-              {exselected!="false"&&<button className="btn btn-outline-secondary btn-sm" onClick={()=>alert(JSON.parse(exselected).enonce)}>read again</button>}
-            </div>
-          </div>
-          <div className="card shadow-sm overflow-hidden">
-            <div className="card-body p-0">
-              <iframe key={counter} srcDoc={jsxvalue} className="w-100 bg-dark border-0"
+       <option value={false} >--choisir un exercice--</option>
+       {exercises.map(i=><option value={JSON.stringify(i)}>{i.title}</option>)}
+     </select>
+     {exselected!="false"&&<button className="btn btn-outline-secondary btn-sm" onClick={()=>alert(JSON.parse(exselected).enonce)}>read again</button>}
+   </div>
+ </div>
+ <div className="card shadow-sm overflow-hidden">
+   <div className="card-body p-0">
+     <iframe key={counter} srcDoc={jsxvalue} className="w-100 bg-dark border-0"
      sandbox="allow-scripts" ref={verify} height={"800px"} width={"100%"}/> 
-            </div>
-          </div>
-        </div>
-      </Panel>
-      <Separator style={{ height: 5, background: "#dee2e6" }} />
-      <Panel defaultSize="30%">
-        <div className="container-fluid p-3 bg-light h-100">
-          <div className="card shadow-sm h-100">
-            <div className="card-body">
-              <button className="btn btn-outline-secondary btn-sm mb-3" onClick={() => setLogs([])}>
+       </div>
+     </div>
+   </div>
+ </Panel>
+ <Separator style={{ height: 5, background: "#dee2e6" }} />
+ <Panel defaultSize="30%">
+   <div className="container-fluid p-3 bg-light h-100">
+     <div className="card shadow-sm h-100">
+       <div className="card-body">
+         <button className="btn btn-outline-secondary btn-sm mb-3" onClick={() => setLogs([])}>
   Clear console
 </button>
       <div
@@ -172,7 +176,7 @@ const sharelinking=()=>{
       <p className={`mb-1 ${log.method=="error"?"text-danger":log.method=="warn"?"text-warning":"text-light"}`}>
         {log.method=="error"&&"Err: "}
         {log.method=="warn"&&"Warning: "}
-        {log.method=="test"&&<span className="text-info fw-bold">{`test result: ${log.message.filter(l=>l.passed).length}/3`}</span>}
+        {log.method=="test"&&<span className="text-info fw-bold">{`test result: ${log.message.filter(l=>l.passed).length}/${log.message.length}`}</span>}
         {log.method!="test"&&log.message}
       </p>
       {log.method=="test"&&log.message.map(i=>(

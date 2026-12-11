@@ -4,7 +4,7 @@
     try {
         const fn = new Function(`${code}; return ${fnname}`)()
         const results = tests.map(test=>{
-            const actual = fnname=="Reverse"?fn(test.arg):fn(...test.arg)
+            const actual = fn(...test.arg)
             return {
                 expected: test.result,
                 actual:actual,

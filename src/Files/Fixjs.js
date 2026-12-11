@@ -3,7 +3,6 @@ import { compileJSX,generateImportMap } from "./Esbuild"
 
 export default async function Fixjs(attr, ex = "empty") {
     const fixjs = attr.js.replaceAll(/<\/script>|<\/SCRIPT>|<\/script >/g, "X")
-
     const neewjs = await compileJSX(fixjs)
 const html = /id=["']root["']/.test(attr.html)?attr.html:attr.html+'<div id="root"></div>'
 const importMap = generateImportMap(fixjs)
@@ -61,13 +60,13 @@ const importMap = generateImportMap(fixjs)
   ${importMap}
 </script>
 <script type="module">
-    import React from "react"
-    import { createRoot } from "react-dom/client"
+    import React  from "react"
+    import { createRoot as __createRoot } from "react-dom/client"
     ${neewjs}
     const container = document.getElementById("root")
     if (container) {
        if (typeof App !== "undefined") {
-    const reactRoot = createRoot(container)
+    const reactRoot = __createRoot(container)
     reactRoot.render(React.createElement(App))
 }
     }
