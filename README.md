@@ -192,6 +192,26 @@ export async function addproject(project){
   const store=transaction.objectStore("projects")
   store.put(project)
 }
+export  async function getprojects(){
+    const db=await dbpromise
+   const transaction=db.transaction("projects","readonly")
+   const store=transaction.objectStore("projects")
+    const request = store.getAll()
+    return new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+    })
+}
+export  async function deleteproject(id){
+    const db=await dbpromise
+    const transaction=db.transaction("projects","readwrite")
+    const store=transaction.objectStore("projects")
+   const request= store.delete(id)
+   return new Promise((resolve,reject)=>{
+    request.onsuccess=()=>resolve()
+    request.onerror=()=>reject(request.error)
+   })
+}
 ```
 
 Un projet contient `id`, `name`, `html`, `css` et `js`. `put` cree le projet s'il n'existe pas et le met à jour sinon, ce qui me permet d'utiliser la meme fonction pour « save » et « modify ». Un nouveau projet reçoit `Date.now()` comme identifiant.
@@ -229,7 +249,7 @@ const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.locat
 # Partie Exercices
 
 ## Donnees des exercices
-Un exercice est un objet qui contient l'enonce, le code de depart, le nom de la fonction à tester et une liste de tests. Un test ne contient pas de code : seulement les arguments à passer et le resultat attendu. Pour l'instant il y a deux exercices (`Somme` et `Reverse`).
+Un exercice est un objet qui contient l'enonce, le code de depart, le nom de la fonction à tester et une liste de tests. Un test ne contient pas de code : seulement les arguments à passer et le resultat attendu.Il y a deux exercices (`Somme` et `Reverse`).
 
 ```js
 {
@@ -241,6 +261,16 @@ Un exercice est un objet qui contient l'enonce, le code de depart, le nom de la 
   tests:[{name:"all positif",arg:[1,2],result:3},
          {name:"nnegative",arg:[-1,-2],result:-3},
          {name:"zero",arg:[0,2],result:2}]
+}
+{
+    id:2,
+    title:"ex2",
+    enonce:"cree une fonction qui permet de reverser un tableau",
+    instruction:`function Reverse(array){\n //your code here \n}`,
+    fnname:"Reverse",
+    tests:[{name:"simple array",arg:[1,2,3,4,5],result:[5,4,3,2,1]},
+{name:"empty",arg:[],result:[]},
+{name:"one thing",arg:[1],result:[1]}]
 }
 ```
 
@@ -336,11 +366,63 @@ export async function compileJSX(code) {
   })
   return result.code
 }
+export function getPackages(code) {
+    const imports = new Set()
+    const patterns = [
+        /\b(?:import|export)\s+(?:[\w\*{}\s,$]+\s+from\s*)?["']([^"']+)["']/g,
+        /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g
+    ]
+    patterns.forEach(regex => {
+        let match
+        while ((match = regex.exec(code)) !== null) {
+            const name = match[1]
+            if (
+                !name.startsWith(".") &&
+                !name.startsWith("/") &&
+                !name.startsWith("#") &&
+                !name.startsWith("http") &&
+                !name.startsWith("node:")
+            ) {
+                imports.add(name)
+            }
+        }
+    })
+    return [...imports]
+}
+function getPackageInfo(specifier) {
+    const parts = specifier.split("/")
+    const name = specifier.startsWith("@")
+        ? parts.slice(0, 2).join("/")
+        : parts[0]
+    const subpath = parts.slice(name.split("/").length).join("/")
+    return { name, subpath }
+}
+function getPackageUrl(specifier) {
+    const { name, subpath } = getPackageInfo(specifier)
+    const version = packageVersions[name]
+    const packageName = `${name}${version ? `@${version}` : ""}${subpath ? `/${subpath}` : ""}`
+    const external = reactPeerPackages.has(name) ? "?external=react" : ""
+    return `https://esm.sh/${packageName}${external}`
+}
+export function generateImportMap(code) {
+    const packages = getPackages(code)
+    const imports = {
+        "react": "https://esm.sh/react@19",
+        "react/": "https://esm.sh/react@19/",
+        "react-dom/client": "https://esm.sh/react-dom@19/client?external=react"
+    }
+    packages.forEach(name => {
+        if (name !== "react" && !name.startsWith("react/") && name !== "react-dom/client") {
+            imports[name] = getPackageUrl(name)
+        }
+    })
+    return JSON.stringify({ imports })
+}
 ```
 
 
 
-- `esbuild.transform` convertit **un seul fichier** (JSX vers JS). L'autre mode d'esbuild, `build`, assemble plusieurs fichiers en un bundle : il me servira plus tard pour les vrais projets multi-fichiers.
+- `esbuild.transform` convertit **un seul fichier** (JSX vers JS).
 - `jsx: "automatic"` : pas besoin d'ecrire `import React` pour utiliser du JSX. esbuild ajoute lui-meme `import { jsx } from "react/jsx-runtime"`.
 - `esbuild.wasm` doit etre dans le dossier `public/` (copie depuis `node_modules/esbuild-wasm/`, avec la meme version que le paquet).
 - Je garde la **promesse** d'initialisation, pas un simple booleen : si deux appels arrivent en meme temps, ils attendent tous la meme initialisation au lieu d'appeler `initialize` deux fois.
@@ -349,29 +431,27 @@ export async function compileJSX(code) {
 Apres compilation, `Fixjs` ajoute à la page trois choses : un **import map**, qui dit au navigateur où trouver `react`, un `<script type="module">` avec le code de l'utilisateur, et un petit morceau de code qui affiche le composant `App` dans `<div id="root">`.
 
 ```html
+----const importMap = generateImportMap(fixjs)
 <script type="importmap">
-{ "imports": {
-    "react": "https://esm.sh/react@19",
-    "react/": "https://esm.sh/react@19/",
-    "react-dom/client": "https://esm.sh/react-dom@19/client?external=react"
-} }
+  ${importMap}
 </script>
 <script type="module">
-  import React from "react"
-  import { createRoot } from "react-dom/client"
-  /* code compile de l'utilisateur */
-  const container = document.getElementById("root")
-  if (container) {
-    if (typeof App !== "undefined") {
-      createRoot(container).render(React.createElement(App))
+    import React from "react"
+    import { createRoot } from "react-dom/client"
+    ${neewjs}
+    const container = document.getElementById("root")
+    if (container) {
+       if (typeof App !== "undefined") {
+    const reactRoot = createRoot(container)
+    reactRoot.render(React.createElement(App))
+}
     }
-  }
 </script>
 ```
 
 - React n'est pas installe dans l'iframe : il est charge depuis **esm.sh**. L'iframe a une origine `null`, mais le chargement fonctionne parce que esm.sh autorise les requetes d'autres origines.
 - L'utilisateur ecrit seulement un composant nomme `App`, il n'a pas besoin d'ecrire `createRoot(...).render(...)` lui-meme.
-- Si le HTML ne contient pas `<div id="root">`, `Fixjs` en ajoute un automatiquement (je teste sa presence avec une expression reguliere).
+- Si le HTML ne contient pas `<div id="root">`, `Fixjs` en ajoute un automatiquement .
 
 ## Afficher les erreurs de compilation
 Quand le code est invalide (`let x = ;`), esbuild lance une erreur **dans l'application**, pas dans l'iframe. Le navigateur ne la voit donc jamais et `window.onerror` ne se declenche pas : il faut l'attraper moi-meme, dans le `useEffect` de `ShowContent`.
@@ -391,7 +471,7 @@ useEffect(()=>{
    },[props.content,props.extest,props.run])
 ```
 
-`previewkey` ne change que quand la compilation **reussit** : en cas d'erreur, l'iframe n'est pas recreee, et l'ancien code ne se relance pas.
+`counter` ne change que quand la compilation **reussit** : en cas d'erreur, l'iframe n'est pas recreee, et l'ancien code ne se relance pas.
 
 ## Tester le JSX
 Pour tester, mettre `<div id="root"></div>` dans l'onglet HTML (ou laisser `Fixjs` l'ajouter), puis ce code dans l'onglet JavaScript :
