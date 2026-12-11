@@ -16,8 +16,8 @@ request.onerror = (event) => {
 }})
 export async function addproject(project){
    const db=await dbpromise
-    const transaction=db.transaction("projects","readwrite")
-    const store=transaction.objectStore("projects")
+    const transaction=await db.transaction("projects","readwrite")
+    const store=await transaction.objectStore("projects")
   store.put(project)
 }
 export  async function getprojects(){

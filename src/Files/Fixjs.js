@@ -1,11 +1,12 @@
 
-import { compileJSX } from "./Esbuild"
+import { compileJSX,generateImportMap } from "./Esbuild"
 
 export default async function Fixjs(attr, ex = "empty") {
     const fixjs = attr.js.replaceAll(/<\/script>|<\/SCRIPT>|<\/script >/g, "X")
 
     const neewjs = await compileJSX(fixjs)
 const html = /id=["']root["']/.test(attr.html)?attr.html:attr.html+'<div id="root"></div>'
+const importMap = generateImportMap(fixjs)
     return `${html}
 <style>${attr.css}</style>
 
@@ -57,13 +58,7 @@ const html = /id=["']root["']/.test(attr.html)?attr.html:attr.html+'<div id="roo
 </script>
 
 <script type="importmap">
-{
-    "imports": {
-        "react": "https://esm.sh/react@19",
-        "react/": "https://esm.sh/react@19/",
-        "react-dom/client": "https://esm.sh/react-dom@19/client?external=react"
-    }
-}
+  ${importMap}
 </script>
 <script type="module">
     import React from "react"

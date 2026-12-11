@@ -10,7 +10,7 @@ export default function ShowContent(props){
     
     const [logs, setLogs] = useState([])
     const [projects,setproject]=useState([])
-    const [selectedproject,setselectedproject]=useState()
+    const [selectedproject,setselectedproject]=useState(false)
     const [projectname,setprojectname]=useState("")
     const [exselected,setexselected]=useState("false")
    const [jsxvalue,setjsxvalue]=useState("")
@@ -31,9 +31,6 @@ export default function ShowContent(props){
     newvalues()
    },[props.content,props.extest,props.run])
       const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.location.hash.slice(1)))
-      if(decoded){
-        
-      }
       const currentproject=decoded?{html:decoded.html,css:decoded.css,js:decoded.js}:projects.find(i=>i.id==selectedproject)
        useEffect(()=>{
         
@@ -46,7 +43,7 @@ export default function ShowContent(props){
     },[exselected])
       useEffect(()=>{
         props.setter(currentproject)
-    },[currentproject])
+    },[])
     useEffect(()=>{
       getprojects().then(data=>setproject(data))
     },[])
@@ -64,7 +61,7 @@ export default function ShowContent(props){
     top: consoleRef.current.scrollHeight,
     behavior: "smooth"
   });
-}, [logs])
+},[logs])
 
 useEffect(()=>{
   if(!props.extest) return
@@ -88,14 +85,14 @@ useEffect(()=>{
 },[props.run,props.content])
 
 useEffect(() => {
-  const receiveMessage = (event) => {
+  const receiveMessage = (event)=>{
     if (!event.data) return
     if(!["log","warn","error"].includes(event.data.method))return
     if(event.source !== verify.current.contentWindow)return
     if (!event.data || event.data.type !== "console") return
     if (typeof event.data.message !== "string") return
     const log = { method: event.data.method, message: event.data.message.slice(0, 2000)}
-    setLogs(prev => [...prev, log].slice(-200))
+    setLogs([...logs, log].slice(-200))
   }
   window.addEventListener("message", receiveMessage)
   return () =>{
@@ -106,7 +103,6 @@ useEffect(() => {
 const sharelinking=()=>{
   const h=LZString.compressToEncodedURIComponent(JSON.stringify(currentproject))
   navigator.clipboard.writeText(window.location.origin+"/#"+h)
-
   alert("link copied")
 }
     return  <Group orientation="vertical" style={{ height: "100%" }}>
@@ -127,14 +123,14 @@ const sharelinking=()=>{
     setselectedproject()
     document.getElementById("name").value=""
     document.getElementById("select").defaultValue=false
-    }}>{!currentproject||props.aff?"save":"modify"}</button>
+    }}>{selectedproject==false || selectedproject=="false"?"save":"modify"}</button>
               <select id="select" className="form-select form-select-sm w-auto" onChange={(e)=>{props.affsetter(false)
   window.location.hash=""
-    setselectedproject(e.target.value?e.target.value:false)}}>
+    setselectedproject(e.target.value)}}>
                 <option value={false}>--choisir un projet--</option>
                 {projects.map(i=><option value={i.id}>{i.name}</option>)}
               </select>
-              {currentproject&&<button className="btn btn-outline-primary btn-sm" onClick={()=>{sharelinking()}}>share via link</button>}
+              {(currentproject&& selectedproject)&&<button className="btn btn-outline-primary btn-sm" onClick={()=>{sharelinking()}}>share via link</button>}
               <button className="btn btn-danger btn-sm" onClick={()=>{deleteproject(Number(selectedproject)).then(()=>setproject(projects.filter(i=>i.id!=selectedproject)))
   }}>delete project</button>
               <select className="form-select form-select-sm w-auto" onChange={(e)=>{
@@ -172,7 +168,7 @@ const sharelinking=()=>{
     border: "1px solid #495057"
   }}>
   {logs.map((log, index) => (
-    <div key={index} className="mb-2 border-bottom border-secondary pb-2">
+    <div key={index} className="mb-2 pb-2">
       <p className={`mb-1 ${log.method=="error"?"text-danger":log.method=="warn"?"text-warning":"text-light"}`}>
         {log.method=="error"&&"Err: "}
         {log.method=="warn"&&"Warning: "}
