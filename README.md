@@ -39,11 +39,17 @@ Tout se passe cote client, il n'y a pas de serveur. Le code tape par l'utilisate
 [![JavaScript](https://img.shields.io/badge/JavaScript-yellow?style=for-the-badge&logo=javascript)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-purple?style=for-the-badge&logo=bootstrap)](https://getbootstrap.com/)
 [![esbuild](https://img.shields.io/badge/esbuild--wasm-orange?style=for-the-badge&logo=esbuild)](https://esbuild.github.io/)
+[![Yjs](https://img.shields.io/badge/Yjs-00C2FF?style=for-the-badge)](https://yjs.dev/)
+[![y-webrtc](https://img.shields.io/badge/y--webrtc-red?style=for-the-badge&logo=webrtc)](https://github.com/yjs/y-webrtc)
+[![y-monaco](https://img.shields.io/badge/y--monaco-blueviolet?style=for-the-badge)](https://github.com/yjs/y-monaco)
 ![IndexedDB](https://img.shields.io/badge/IndexedDB-orange?style=for-the-badge)
 ![Web Workers](https://img.shields.io/badge/Web%20Workers-green?style=for-the-badge)
 ![lz-string](https://img.shields.io/badge/lz--string-lightgrey?style=for-the-badge)
+[![react-resizable-panels](https://img.shields.io/badge/react--resizable--panels-3178C6?style=for-the-badge)](https://github.com/bvaughn/react-resizable-panels)
+[![esm.sh](https://img.shields.io/badge/esm.sh-black?style=for-the-badge)](https://esm.sh/)
 ![Node](https://img.shields.io/badge/Node.js-brightgreen?style=for-the-badge&logo=node.js)
 ![Git](https://img.shields.io/badge/Git-black?style=for-the-badge&logo=git)
+
 
 
 # Partie Editeur et aperçu
