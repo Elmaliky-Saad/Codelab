@@ -13,11 +13,11 @@
 - [Partie Exercices](#partie-exercices)
   - [Donnees des exercices](#donnees-des-exercices)
   - [Execution des tests dans un Web Worker](#execution-des-tests-dans-un-web-worker)
-- [Partie JSX et React](#partie-jsx-et-react)
+- [Partie JSX/TSX et React](#partie-jsxtsx-et-react)
   - [Compiler avec esbuild-wasm](#compiler-avec-esbuild-wasm)
   - [Monter le composant App dans l'iframe](#monter-le-composant-app-dans-liframe)
   - [Afficher les erreurs de compilation](#afficher-les-erreurs-de-compilation)
-  - [Tester le JSX](#tester-le-jsx)
+  - [Tester le JSX et TSX](#tester-le-jsx-et-tsx)
 
 # Introduction
 **CodeLab** est un mini-playground de code qui tourne dans le navigateur, un peu comme CodePen. On ecrit du HTML, du CSS et du JavaScript (ou du JSX avec React) dans trois onglets, on clique sur **Run**, et le resultat s'affiche dans un aperçu avec une console juste en dessous. On peut aussi enregistrer ses projets dans le navigateur, les partager avec un lien, et s'entraîner avec quelques exercices corriges automatiquement.
@@ -70,7 +70,7 @@ Grâce à ça, l'iframe ne se recharge pas à chaque touche, et la sauvegarde en
 
 Il y a aussi un bouton **New project**, qui remet les trois onglets à leur contenu de depart et vide le `#` de l'URL, et un interrupteur pour passer du theme sombre au theme clair.
 
-<img width="951" height="123" alt="image" src="https://github.com/user-attachments/assets/b785888d-b529-4be7-9e34-54cbc44529d7" />
+<img width="925" height="105" alt="image" src="https://github.com/user-attachments/assets/d6eec146-08b6-42a5-9e67-b735642b042a" />
 
 
 ## Aperçu dans une iframe securisee
@@ -271,7 +271,40 @@ Un exercice est un objet qui contient l'enonce, le code de depart, le nom de la 
     tests:[{name:"simple array",arg:[1,2,3,4,5],result:[5,4,3,2,1]},
 {name:"empty",arg:[],result:[]},
 {name:"one thing",arg:[1],result:[1]}]
-}
+},
+{
+    id:3,
+    title:"ex3",
+    enonce:"cree une fonction IsEven(n) qui retourne true si le nombre est pair et false sinon",
+    instruction:`function IsEven(n){\n //your code here \n}`,
+    fnname:"IsEven",
+    tests:[{name:"pair",arg:[4],result:true},
+{name:"impair",arg:[7],result:false},
+{name:"zero",arg:[0],result:true},
+{name:"negatif pair",arg:[-2],result:true}]
+},
+{
+    id:4,
+    title:"ex4",
+    enonce:"cree une fonction Max(array) qui retourne le plus grand nombre d'un tableau",
+    instruction:`function Max(array){\n //your code here \n}`,
+    fnname:"Max",
+    tests:[{name:"simple array",arg:[[1,5,3]],result:5},
+{name:"negative numbers",arg:[[-4,-2,-9]],result:-2},
+{name:"one thing",arg:[[7]],result:7}]
+},
+{
+    id:5,
+    title:"ex5",
+    enonce:"cree une fonction CountVowels(text) qui retourne le nombre de voyelles (a e i o u) d'un texte, majuscules comprises",
+    instruction:`function CountVowels(text){\n //your code here \n}`,
+    fnname:"CountVowels",
+    tests:[{name:"simple word",arg:["hello"],result:2},
+{name:"no vowel",arg:["xyz"],result:0},
+{name:"uppercase",arg:["AEIOU"],result:5},
+{name:"empty",arg:[""],result:0}]
+}]
+
 ```
 
 L'utilisateur n'ecrit que la definition de la fonction. Quand on choisit un exercice dans la liste, l'enonce s'affiche dans une alerte (le bouton **read again** permet de le relire) et le code de depart (`instruction`) est charge dans l'onglet JavaScript. C'est ensuite l'application qui appelle la fonction avec les valeurs des tests.
@@ -331,7 +364,7 @@ Le Worker reçoit le code **tel que l'utilisateur l'a ecrit**, sans passer par e
 <img width="610" height="240" alt="image" src="https://github.com/user-attachments/assets/a7b3306d-07a9-421d-a4af-daaeee3f82b7" />
 
 
-# Partie JSX et React
+# Partie JSX/TSX et React
 
 Le navigateur ne comprend pas le JSX (`<h1>{n}</h1>` dans du JavaScript). Pour pouvoir ecrire des composants React dans l'onglet JavaScript, je le transforme en JavaScript normal avant de l'envoyer à l'iframe, avec **esbuild-wasm**, une version d'esbuild qui tourne dans le navigateur.
 
@@ -355,16 +388,16 @@ export function initializeEsbuild() {
   return initPromise
 }
 
-export async function compileJSX(code) {
-  await initializeEsbuild()
-  const result = await esbuild.transform(code, {
-    loader: "jsx",
-    target: "es2020",
-    jsx: "automatic",
-    jsxImportSource: "react",
-    format: "esm"
-  })
-  return result.code
+export async function compileJSX(code,switcher) {
+    await initializeEsbuild()
+    const result = await esbuild.transform(code, {
+        loader: switcher=="false"?"jsx":"tsx",
+        target: "es2020",
+        jsx: "automatic",
+        jsxImportSource: "react",
+        format: "esm"
+    })
+    return result.code
 }
 export function getPackages(code) {
     const imports = new Set()
@@ -458,7 +491,7 @@ Quand le code est invalide (`let x = ;`), esbuild lance une erreur **dans l'appl
 
 ```jsx
 useEffect(()=>{
-  const newvalues=async()=>{try{const abx=await Fixjs(props.content,props.extest&&props.extest)
+  const newvalues=async()=>{try{const abx=await Fixjs(props.content,props.extest&&props.extest,props.switcher)
     setjsxvalue(abx)
     setcounter(counter+1)
   }
@@ -473,7 +506,7 @@ useEffect(()=>{
 
 `counter` ne change que quand la compilation **reussit** : en cas d'erreur, l'iframe n'est pas recreee, et l'ancien code ne se relance pas.
 
-## Tester le JSX
+## Tester le JSX et TSX
 Pour tester, mettre `<div id="root"></div>` dans l'onglet HTML (ou laisser `Fixjs` l'ajouter), puis ce code dans l'onglet JavaScript :
 
 ```jsx
@@ -492,3 +525,4 @@ function App() {
 }
 ```
 <img width="1882" height="913" alt="image" src="https://github.com/user-attachments/assets/8702ab80-23d9-4898-9bf9-b5718e2081de" />
+<img width="1881" height="907" alt="Screenshot 2026-12-20 160413" src="https://github.com/user-attachments/assets/395e1208-13ca-41c3-8cfc-6dea04a1db17" />
