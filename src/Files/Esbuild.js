@@ -16,10 +16,10 @@ export function initializeEsbuild() {
     }
     return initPromise
 }
-export async function compileJSX(code) {
+export async function compileJSX(code,switcher) {
     await initializeEsbuild()
     const result = await esbuild.transform(code, {
-        loader: "jsx",
+        loader: switcher=="false"?"jsx":"tsx",
         target: "es2020",
         jsx: "automatic",
         jsxImportSource: "react",

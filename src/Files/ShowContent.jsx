@@ -1,10 +1,9 @@
 
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Fixjs from "./Fixjs"
 import  { getprojects,addproject, deleteproject } from "./Db"
-import { useParams } from "react-router-dom"
 import LZString from "lz-string"
-import { Group, Panel, Separator, useIsResizing } from "react-resizable-panels"
+import { Group, Panel, Separator } from "react-resizable-panels"
 import { exercises } from "./Exercises"
 export default function ShowContent(props){
     
@@ -15,16 +14,16 @@ export default function ShowContent(props){
     const [exselected,setexselected]=useState("false")
    const [jsxvalue,setjsxvalue]=useState("")
    const [counter,setcounter]=useState(0)
+   console.log(props.switcher)
     useEffect(()=>{
       
     },[props.run])
    useEffect(()=>{
     setLogs([])
-  const newvalues=async()=>{try{const abx=await Fixjs(props.content,props.extest&&props.extest)
+  const newvalues=async()=>{try{const abx=await Fixjs(props.content,props.extest&&props.extest,props.switcher)
     setjsxvalue(abx)
     setcounter(counter+1)
-  }
-    catch(err){
+  }catch(err){
        const first=err.errors?.[0]
       const message=first?first.text:err.message
       setLogs(prev=>[...prev,{method:"error",message}].slice(-200))

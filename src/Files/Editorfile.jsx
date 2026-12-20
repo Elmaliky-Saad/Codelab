@@ -1,7 +1,7 @@
 
 import { Editor } from "@monaco-editor/react";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
-import { getprojects } from "./Db";
+import {  useEffect, useRef, useState } from "react";
+
 
 
 export default function Editorfile(props){
@@ -9,6 +9,7 @@ export default function Editorfile(props){
     const [currentfile,setcurrentfile]=useState("index.html")
     const [theme,settheme]=useState(true)
      const [idproject,setidproject]=useState()
+     const [switcher,setswitcher]=useState("false")
     const [allvalues,setallvalues]=useState({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
       js:props.tabs["script.js"].value})
      
@@ -18,6 +19,9 @@ export default function Editorfile(props){
      const handlemount=(editor,monaco)=>{
         editorreef.current=editor
      }
+     useEffect(()=>{
+      props.switcher(switcher)
+     },[switcher])
      useEffect(()=>{
       props.current&&setidproject(props.current.id)
       props.current?setallvalues(props.current):setallvalues(allvalues)
@@ -44,6 +48,10 @@ export default function Editorfile(props){
       <button className="btn btn-success btn-sm px-4 fw-semibold ms-2" onClick={()=>{props.func(allvalues,runcount)
         setruncount(runcount+1)
       }}>Run</button>
+      <select onChange={(e)=>{setswitcher(e.target.value)}}>
+        <option value={"false"}>JSX</option>
+        <option value={"true"}>TSX</option>
+      </select>
       <button className="btn btn-outline-light btn-sm" onClick={()=>{setallvalues({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
       js:props.tabs["script.js"].value})
       props.setter(true)
@@ -54,7 +62,6 @@ export default function Editorfile(props){
       <input type="checkbox" onChange={()=>settheme(!theme)} className="form-check-input" />
       </div>
       </div>
-
     <div className="rounded overflow-hidden shadow-sm border">
     <Editor height="85vh"
     width={"100%"}
@@ -64,6 +71,7 @@ export default function Editorfile(props){
       props.valuessetter(values)
       setallvalues(values)
     }}
+   
     onMount={handlemount}
     path={file.path}
     defaultLanguage={file.language}

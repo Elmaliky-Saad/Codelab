@@ -1,9 +1,9 @@
 
 import { compileJSX,generateImportMap } from "./Esbuild"
 
-export default async function Fixjs(attr, ex = "empty") {
+export default async function Fixjs(attr, ex = "empty",switcher) {
     const fixjs = attr.js.replaceAll(/<\/script>|<\/SCRIPT>|<\/script >/g, "X")
-    const neewjs = await compileJSX(fixjs)
+    const neewjs = await compileJSX(fixjs,switcher)
 const html = /id=["']root["']/.test(attr.html)?attr.html:attr.html+'<div id="root"></div>'
 const importMap = generateImportMap(fixjs)
     return `${html}

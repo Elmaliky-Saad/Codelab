@@ -27,7 +27,7 @@ const tabs={
     value:"body{color:white}"
   },
   "script.js":{
-    path:"script.js",
+    path:"script.tsx",
     language:"javascript",
     value:"console.log(`hello to all`)"
   }
@@ -39,6 +39,7 @@ function App() {
   const  [allthing,setallthing]=useState(0)
   const [validation,setvalidation]=useState(false)
   const [extest,setextest]=useState()
+  const [jsxtsx,setjsxtsx]=useState("false")
   const [currentproject,setcurrentproject]=useState()
   const getvalues=(i,e)=>{
     setval(i)
@@ -47,11 +48,11 @@ function App() {
 }
 return <Group orientation="horizontal" style={{ height: "100vh" }}>
   <Panel defaultSize="100%" minSize="20%">
-   <Editorfile extest={extest} setextest={setextest} tabs={tabs} valuessetter={setdatasave} setter={setvalidation} func={getvalues} current={currentproject}/>
+   <Editorfile switcher={setjsxtsx} extest={extest} setextest={setextest} tabs={tabs} valuessetter={setdatasave} setter={setvalidation} func={getvalues} current={currentproject}/>
   </Panel>
   <Separator style={{ width:6, background: "#444" }} />
   <Panel defaultSize="100%" minSize="20%">
-      <ShowContent extest={extest} setextest={setextest} exstart={tabs} content={val}  saving={datasave} run={allthing} affsetter={setvalidation} aff={validation} setter={setcurrentproject}/>
+      <ShowContent switcher={jsxtsx} extest={extest} setextest={setextest} exstart={tabs} content={val}  saving={datasave} run={allthing} affsetter={setvalidation} aff={validation} setter={setcurrentproject}/>
 
   </Panel>
 </Group>
