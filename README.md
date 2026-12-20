@@ -18,7 +18,10 @@
   - [Monter le composant App dans l'iframe](#monter-le-composant-app-dans-liframe)
   - [Afficher les erreurs de compilation](#afficher-les-erreurs-de-compilation)
   - [Tester le JSX et TSX](#tester-le-jsx-et-tsx)
-
+- [Partie Collaboration en temps réel](#partie-collaboration-en-temps-réel)
+    - [Créer ou rejoindre une session](#créer-ou-rejoindre-une-session)
+    - [Synchronisation des modifications](#synchronisation-des-modifications)
+    - [Arrêter une session](#arrêter-une-session)
 # Introduction
 **CodeLab** est un mini-playground de code qui tourne dans le navigateur, un peu comme CodePen. On ecrit du HTML, du CSS et du JavaScript (ou du JSX avec React) dans trois onglets, on clique sur **Run**, et le resultat s'affiche dans un aperçu avec une console juste en dessous. On peut aussi enregistrer ses projets dans le navigateur, les partager avec un lien, et s'entraîner avec quelques exercices corriges automatiquement.
 
@@ -526,3 +529,93 @@ function App() {
 ```
 <img width="1882" height="913" alt="image" src="https://github.com/user-attachments/assets/8702ab80-23d9-4898-9bf9-b5718e2081de" />
 <img width="1881" height="907" alt="Screenshot 2026-12-20 160413" src="https://github.com/user-attachments/assets/395e1208-13ca-41c3-8cfc-6dea04a1db17" />
+
+
+# Partie Collaboration en temps réel
+
+
+- **Yjs :** gere la synchronisation des modifications entre les utilisateurs. Il permet aussi de resoudre les conflits lorsque plusieurs personnes modifient le code au meme moment.
+- **y-webrtc :** permet aux utilisateurs de se connecter directement entre eux (peer-to-peer) en utilisant un identifiant de salle partage dans l'URL (`?room=`).
+- **y-monaco :** fait le lien entre les documents Yjs et l'editeur Monaco pour synchroniser le contenu et les curseurs en temps reel.
+
+```jsx
+import * as Y from "yjs"
+import { WebrtcProvider } from "y-webrtc"
+import { MonacoBinding } from "y-monaco"
+```
+
+## Creer ou rejoindre une session
+
+L'utilisateur clique sur **Pair Session** pour demarrer une session collaborative. L'application cree une salle, initialise les documents partages avec le code actuel et genere un lien contenant l'identifiant de la salle. Les autres utilisateurs peuvent rejoindre la meme session en ouvrant ce lien. Si une salle existe deja, le code present est conserve au lieu d'etre remplace par le contenu local.
+
+```jsx
+export function startSession(roomId, initial) {
+  const ydoc = new Y.Doc()
+  const provider = new WebrtcProvider("codelab-" + roomId, ydoc)
+  const texts = {
+    html: ydoc.getText("html"),
+    css: ydoc.getText("css"),
+    js: ydoc.getText("js"),
+  }
+  if (initial) {
+    ydoc.transact(() => {
+      for (const k of ["html", "css", "js"]) {
+        if (texts[k].length === 0) texts[k].insert(0, initial[k] ?? "")
+      }
+    })
+  }
+  return { ydoc, provider, texts }
+}
+---------------
+useEffect(()=>{
+  const room=new URLSearchParams(window.location.search).get("room")
+  if(!room) return
+  const s=startSession(room,null)
+  setsession(s)
+  return ()=>stopSession(s)
+},[])
+```
+<img width="961" height="181" alt="image" src="https://github.com/user-attachments/assets/5b88ef79-1ca2-4dd7-ab67-802054f20362" />
+
+
+## Synchronisation des modifications
+
+Une fois connectes, les utilisateurs peuvent modifier le code simultanement. Chaque modification effectuee dans l'onglet actif (HTML, CSS ou JavaScript) est synchronisee automatiquement avec les autres utilisateurs grace à Yjs et y-webrtc. Les trois documents partages sont egalement repercutes dans l'etat React de l'application, ce qui permet au bouton **Run** d'utiliser toujours la derniere version du code.
+
+```jsx
+export function bindEditor(session, key, editor) {
+  return new MonacoBinding(
+    session.texts[key],
+    editor.getModel(),
+    new Set([editor]),
+    session.provider.awareness
+  )
+}
+---------------
+useEffect(()=>{
+  if(!session||!editorready) return
+  const key=currentfile.split(".")[1]         
+  const binding=bindEditor(session,key,editorreef.current)
+  return ()=>binding.destroy()
+},[session,editorready,currentfile])
+
+```
+
+## Arreter une session
+
+Le bouton **Stop Session** permet de quitter la salle collaborative et de fermer la connexion. L'identifiant de la salle est ensuite retire de l'URL, et l'utilisateur retrouve le mode d'edition individuel. La deconnexion est egalement effectuee lorsque l'utilisateur quitte la page.
+
+```jsx
+export function stopSession(session) {
+  session.provider.destroy()
+  session.ydoc.destroy()
+}
+---------------
+useEffect(()=>{
+  if(!session||!editorready) return
+  const key=currentfile.split(".")[1]         
+  const binding=bindEditor(session,key,editorreef.current)
+  return ()=>binding.destroy()
+},[session,editorready,currentfile])
+```
+<img width="1917" height="1015" alt="image" src="https://github.com/user-attachments/assets/0812eddc-d5bf-48fe-bc90-42c1ac18c5ce" />
