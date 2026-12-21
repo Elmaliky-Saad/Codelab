@@ -550,7 +550,7 @@ import { WebrtcProvider } from "y-webrtc"
 import { MonacoBinding } from "y-monaco"
 ```
 
-## Creer ou rejoindre une session
+## Créer ou rejoindre une session
 
 L'utilisateur clique sur **Pair Session** pour demarrer une session collaborative. L'application cree une salle, initialise les documents partages avec le code actuel et genere un lien contenant l'identifiant de la salle. Les autres utilisateurs peuvent rejoindre la meme session en ouvrant ce lien. Si une salle existe deja, le code present est conserve au lieu d'etre remplace par le contenu local.
 
