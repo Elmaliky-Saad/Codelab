@@ -23,9 +23,9 @@
     - [Synchronisation des modifications](#synchronisation-des-modifications)
     - [Arreter une session](#arreter-une-session)
 # Introduction
-**CodeLab** est un mini-playground de code qui tourne dans le navigateur, à la maniere de CodePen. Il permet d’ecrire du HTML, du CSS et du JavaScript (ou du JSX avec React) dans trois onglets, puis d’afficher le resultat et sa console avec le bouton **Run**. Les projets peuvent etre enregistres dans le navigateur et partages par un lien, et des exercices corriges automatiquement sont proposes.
+CodeLab est un playground de code directement dans le navigateur, un peu comme CodePen. On peut y ecrire du HTML, du CSS et du JavaScript dans trois onglets, lancer le code avec **Run** et voir le resultat avec la console. J'ai aussi ajoute la sauvegarde des projets, le partage par lien, des exercices avec tests automatiques et un mode de travail a plusieurs.
 
-L’application fonctionne entierement côte client, sans serveur. Le code saisi par l’utilisateur est traite comme non fiable : il peut planter, boucler à l’infini ou tenter d’acceder à des donnees protegees. La securite de l’aperçu (iframe `sandbox`, communication par `postMessage`) est donc au centre du projet.
+Tout fonctionne cote navigateur, sans backend pour gerer les projets. Comme le code execute dans l'aperçu vient de l'utilisateur, je ne peux pas le considerer comme fiable. Il peut par exemple provoquer une erreur ou rester bloque dans une boucle. C'est pour cette raison que j'ai separe l'aperçu du reste de l'application avec une iframe sandbox et que j'utilise `postMessage` pour recuperer les messages de la console.
 
 
 # Architecture technique du projet
@@ -55,7 +55,7 @@ L’application fonctionne entierement côte client, sans serveur. Le code saisi
 # Partie Editeur et aperçu
 
 ## Editeur Monaco avec onglets
-L’editeur repose sur `@monaco-editor/react`. Un seul composant `Editor` est affiche, et trois boutons changent le fichier ouvert (`index.html`, `style.css`, `script.js`). Les trois textes sont regroupes dans un seul objet d’etat. À chaque frappe, seule la cle de l’onglet actif est remplacee, avec la decomposition (`...`), afin que React detecte un nouvel objet.
+Pour l'editeur, j'utilise `@monaco-editor/react`. Je garde un seul composant `Editor` et les boutons servent a passer entre `index.html`, `style.css` et `script.js`. Le contenu des trois fichiers est stocke dans le meme objet. Quand je modifie un fichier, je copie l'objet avec `...` et je change seulement la valeur de l'onglet actif.
 
 ```jsx
 const [allvalues,setallvalues]=useState({html:props.tabs["index.html"].value,css:props.tabs["style.css"].value,
@@ -69,29 +69,29 @@ onChange={(e)=>{
 }}
 ```
 
-Le projet conserve volontairement plusieurs copies du code :
+J'ai garde trois etats pour le contenu, parce qu'ils ne servent pas au meme moment :
 
 - `allvalues` (dans `Editorfile`) : le contenu en cours de saisie dans l’editeur.
 - `datasave` (dans `App`) : une copie mise à jour à chaque frappe, utilisee par le bouton de sauvegarde.
 - `val` (dans `App`) : une copie prise **au clic sur Run**, utilisee par l’aperçu.
 
-Ainsi, l’iframe ne se recharge pas à chaque touche et la sauvegarde correspond toujours au contenu de l’editeur. Au demarrage, `val` est vide : l’aperçu reste vide jusqu’au premier clic sur **Run**.
+Avec cette separation, l'aperçu ne se recharge pas a chaque frappe. `datasave` suit les modifications pour la sauvegarde, alors que `val` ne change qu'au clic sur **Run**. C'est aussi pour ca que l'aperçu est vide au premier chargement, tant que Run n'a pas ete clique.
 
-Le bouton **New project** retablit le contenu initial des trois onglets et vide le `#` de l’URL. Un interrupteur permet de passer du theme sombre au theme clair.
+**New project** remet les trois fichiers a leur contenu de depart et retire le `#` de l'URL. J'ai aussi ajoute un bouton pour passer du theme sombre au theme clair.
 
 <img width="925" height="105" alt="image" src="https://github.com/user-attachments/assets/d6eec146-08b6-42a5-9e67-b735642b042a" />
 
 
 ## Aperçu dans une iframe securisee
-La fonction `Fixjs` fabrique une page complete à partir des trois textes, puis `ShowContent` l’affiche dans une iframe. La page contient, dans l’ordre : le HTML, le CSS, un premier script charge de la console, puis le code de l’utilisateur apres compilation.
+`Fixjs` rassemble le HTML, le CSS et le JavaScript pour construire la page qui sera affichee. `ShowContent` charge ensuite cette page dans l'iframe. Le script de la console est ajoute avant le code utilisateur, qui est insere apres la compilation si le mode JSX/TSX est utilise.
 
-Un `</script>` ecrit dans le code (dans une chaîne, par exemple) fermerait la balise trop tôt et casserait la page. La solution actuelle remplace ce texte par un `X` avant la compilation :
+J'ai rencontre un cas particulier avec `</script>`. Si cette chaine apparait dans le code utilisateur, meme a l'interieur d'une chaine JavaScript, le navigateur peut fermer la balise script qui contient le code et casser la page. Pour le moment, je remplace cette sequence par `X` avant de construire la page :
 
 ```js
 const fixjs=attr.js.replaceAll(/<\/script>|<\/SCRIPT>|<\/script >/g,"X")
 ```
 
-Cette methode protege la page mais modifie le texte de l’utilisateur. Une amelioration possible est de le remplacer par `<\/script>`, qui conserve le meme texte sans fermer la balise.
+Cette solution evite la fermeture prematuree de la balise, mais elle a un defaut : elle modifie le code saisi. Il faudra remplacer cette correction par une methode qui conserve exactement le texte d'origine.
 
 La page est affichee dans une iframe avec `sandbox="allow-scripts"` :
 
@@ -99,15 +99,15 @@ La page est affichee dans une iframe avec `sandbox="allow-scripts"` :
 <iframe key={previewkey} srcDoc={jsxvalue} sandbox="allow-scripts" ref={verify} />
 ```
 
-Le `sandbox` autorise l’execution du JavaScript mais donne à l’iframe une origine `null`. Le code de l’utilisateur ne peut donc pas lire le DOM, le `localStorage` ou l’IndexedDB de l’application. `allow-same-origin` est volontairement absent : combine à `allow-scripts`, il annulerait la protection.
+J'ai mis uniquement `allow-scripts` dans le sandbox pour permettre l'execution du code. L'iframe garde ainsi une origine opaque (`null`) et le code execute dedans n'a pas acces au DOM ni au stockage de l'application. Je n'ai pas ajoute `allow-same-origin`, car le combiner avec `allow-scripts` reduirait fortement l'isolation recherchee.
 
-La cle `key={previewkey}` force React à recreer l’iframe uniquement lorsqu’une **nouvelle page est prete**.
+La `key` change quand une nouvelle page est prete. React recree alors l'iframe a ce moment-la, et pas a chaque modification dans l'editeur.
 
 <img width="921" height="547" alt="image" src="https://github.com/user-attachments/assets/c7cfc25e-0e3a-49f2-96fb-ce1b10bc1926" />
 
 
 ## Console integree avec postMessage
-L’iframe etant isolee, elle ne peut pas appeler l’application directement. Le premier script de la page remplace donc `console.log`, `console.warn` et `console.error` : chaque appel envoie un message à l’application avec `postMessage`, puis execute la methode d’origine. Ce script capte aussi `window.onerror` (erreurs d’execution non interceptees) et `onunhandledrejection` (promesses rejetees).
+Comme l'iframe est isolee, elle ne peut pas modifier directement l'etat React de l'application. J'ai donc ajoute un script qui intercepte `console.log`, `console.warn` et `console.error`. Il envoie les informations a la fenetre principale avec `postMessage`, puis appelle aussi la methode console d'origine. Le meme script ecoute `window.onerror` et `onunhandledrejection` pour recuperer les erreurs non interceptees et les promesses rejetees.
 
 ```js
 function callmethod(methode,oldmethode){ console[methode] = (...args) => {
@@ -123,7 +123,7 @@ callmethod("warn",console.warn)
 callmethod("error",console.error)
 ```
 
-La fonction `format` transforme n’importe quelle valeur en texte sans lancer d’exception (objets circulaires, erreurs, fonctions, `undefined`) :
+Avant d'envoyer les valeurs, `format` les convertit en texte. J'ai prevu quelques cas qui peuvent poser probleme, comme `Error`, `undefined`, les fonctions ou les objets qui ne peuvent pas etre convertis en JSON :
 
 ```js
 function format(arg) {
@@ -139,7 +139,7 @@ function format(arg) {
 }
 ```
 
-Côte application, les donnees venant de l’iframe sont considerees comme non fiables. Un message n’est accepte que s’il provient bien de l’iframe de l’application (`event.source`) et s’il a la bonne forme, et il est tronque à 2000 caracteres. Seuls les 200 derniers messages sont conserves, et ils sont affiches comme du texte, jamais comme du HTML.
+Dans l'application, je verifie les messages recus avant de les ajouter a la console : ils doivent venir de notre iframe (`event.source`), avoir le type attendu et contenir une methode autorisee ainsi qu'un message texte. Je limite aussi chaque message a 2000 caracteres et je garde seulement les 200 derniers. Ils sont affiches comme du texte, pas comme du HTML.
 
 ```jsx
 useEffect(() => {
@@ -159,13 +159,13 @@ useEffect(() => {
 },[])
 ```
 
-La console est videe à chaque **Run** (un `useEffect` qui depend de `props.run`), defile automatiquement vers le bas, et le bouton **Clear console** permet de la vider manuellement. Les erreurs s’affichent en rouge avec le prefixe `Err:`, les avertissements en jaune avec `Warning:`.
+A chaque **Run**, la console est remise a zero. Les nouveaux messages sont ensuite ajoutes et la vue descend automatiquement vers le dernier. Le bouton **Clear console** permet aussi de la vider manuellement. J'affiche les erreurs en rouge avec `Err:` et les avertissements en jaune avec `Warning:`.
 
 <img width="897" height="262" alt="image" src="https://github.com/user-attachments/assets/81c761fd-ce6c-4af9-9694-bcf9075e202a" />
 
 
 ## Panneaux redimensionnables
-La mise en page utilise `react-resizable-panels`. Un groupe horizontal (dans `App`) separe l’editeur de la partie droite, et un groupe vertical (dans `ShowContent`) separe l’aperçu de la console.
+Pour pouvoir regler la taille des zones, j'utilise `react-resizable-panels`. Dans `App`, le groupe horizontal separe l'editeur de la partie droite. Dans `ShowContent`, un groupe vertical permet de regler la place de l'aperçu et de la console.
 
 ```jsx
 
@@ -184,7 +184,7 @@ La mise en page utilise `react-resizable-panels`. Un groupe horizontal (dans `Ap
 # Partie Projets
 
 ## Sauvegarde locale avec IndexedDB
-Les projets sont enregistres dans le navigateur avec IndexedDB. Le fichier `Db.js` ouvre la base `CodelabDB` une seule fois (dans une promesse reutilisee par toutes les fonctions) et expose trois fonctions asynchrones : `addproject`, `getprojects` et `deleteproject`.
+J'ai utilise IndexedDB pour garder les projets dans le navigateur, meme apres un rechargement. Dans `Db.js`, la base `CodelabDB` est ouverte une seule fois et sa promesse est reutilisee. Le fichier contient les trois fonctions dont j'ai besoin : `addproject`, `getprojects` et `deleteproject`.
 
 ```js
 const request = indexedDB.open("CodelabDB", 1)
@@ -223,16 +223,16 @@ export  async function deleteproject(id){
 }
 ```
 
-Un projet contient `id`, `name`, `html`, `css` et `js`. `put` cree le projet s’il n’existe pas et le met à jour sinon, ce qui permet d’utiliser la meme fonction pour « save » et « modify ». Un nouveau projet reçoit `Date.now()` comme identifiant.
+Chaque projet contient `id`, `name`, `html`, `css` et `js`. J'utilise `put` : si l'identifiant existe deja, le projet est mis a jour, sinon il est ajoute. Je peux donc garder la meme fonction pour **save** et **modify**. Pour un nouveau projet, l'identifiant vient de `Date.now()`.
 
-Dans l’interface, il suffit de saisir un nom et de cliquer sur **save** pour que le projet apparaisse dans la liste deroulante. La selection d’un projet charge son contenu dans l’editeur, et le bouton devient **modify**. Le bouton **delete project** supprime le projet selectionne. Les projets restent disponibles apres un rechargement de la page.
+Dans l'interface, je saisis un nom puis je clique sur **save**. Le projet apparait dans la liste et je peux le selectionner pour recharger son code dans l'editeur. Une fois qu'il est selectionne, le bouton permet de le modifier. **delete project** supprime le projet choisi. Les donnees restent dans IndexedDB apres avoir actualise la page.
 
 <img width="1012" height="542" alt="image" src="https://github.com/user-attachments/assets/10220360-b418-43de-9814-661711dcf248" />
 <img width="1322" height="433" alt="image" src="https://github.com/user-attachments/assets/7d9ed40f-d7b1-4fe4-a749-a05bd60ccadd" />
 
 
 ## Partage par lien
-Le projet selectionne est transforme en texte JSON, compresse avec `lz-string` et place dans la partie `#` de l’URL. Cette partie n’est jamais envoyee à un serveur, ce qui evite tout backend.
+Pour le partage, je transforme le projet selectionne en JSON, puis je le compresse avec `lz-string`. Le resultat est ajoute dans le `#` de l'URL. Le contenu du hash n'est pas envoye au serveur, donc cette fonctionnalite ne necessite pas de backend.
 
 ```js
 const sharelinking=()=>{
@@ -242,7 +242,7 @@ const sharelinking=()=>{
 }
 ```
 
-Au chargement, l’application lit le `#`, le decompresse et ne garde que `html`, `css` et `js` pour remplir l’editeur et l’aperçu.
+Quand quelqu'un ouvre le lien, l'application recupere le hash, le decompresse et lit les champs `html`, `css` et `js` pour remettre le code dans l'editeur et preparer l'aperçu.
 
 ```js
 const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.location.hash.slice(1)))
@@ -258,7 +258,7 @@ const decoded=JSON.parse(LZString.decompressFromEncodedURIComponent(window.locat
 # Partie Exercices
 
 ## Donnees des exercices
-Chaque exercice est un objet contenant l’enonce, le code de depart, le nom de la fonction à tester et une liste de tests. Un test ne contient pas de code, seulement les arguments à passer et le resultat attendu. Il y a deux exercices (`Somme` et `Reverse`).
+Les exercices sont stockes sous forme d'objets. Pour chacun, je definis l'enonce, le code de depart, le nom de la fonction et les tests a executer. Chaque test contient les arguments et le resultat attendu. La liste actuelle contient cinq exercices : somme, inversion d'un tableau, nombre pair, maximum d'un tableau et comptage des voyelles.
 
 ```js
 {
@@ -316,10 +316,10 @@ Chaque exercice est un objet contenant l’enonce, le code de depart, le nom de 
 
 ```
 
-L’utilisateur n’ecrit que la definition de la fonction. La selection d’un exercice dans la liste affiche l’enonce dans une alerte (le bouton **read again** permet de le relire) et charge le code de depart (`instruction`) dans l’onglet JavaScript. L’application appelle ensuite la fonction avec les valeurs des tests.
+L'utilisateur doit completer la fonction demandee dans l'onglet JavaScript. Quand il choisit un exercice, l'enonce s'affiche dans une alerte et le code de depart est charge dans l'editeur. Le bouton **read again** permet de revoir l'enonce. Au lancement des tests, l'application appelle la fonction avec les arguments definis dans chaque test.
 
 ## Execution des tests dans un Web Worker
-Les tests s’executent dans un Web Worker et non dans l’iframe. Un Worker n’a acces ni au DOM ni au stockage de l’application, et peut etre arrete avec `terminate()` si le code ne se termine jamais (un `while(true)` par exemple). Il est cree dans un `useEffect` qui depend de `props.run`, avec un delai maximum de 2 secondes et un nettoyage à la fin.
+J'execute les tests dans un Web Worker separe de l'interface. Il n'a pas acces au DOM et je peux l'arreter avec `terminate()` si le code reste bloque, par exemple avec `while(true)`. Le Worker est lance depuis un `useEffect`. J'ai mis une limite de 2 secondes, puis je le ferme et je nettoie le timer a la fin.
 
 ```jsx
 useEffect(()=>{
@@ -343,7 +343,7 @@ useEffect(()=>{
 },[props.run,props.content])
 ```
 
-Dans le Worker, le code de l’utilisateur est transforme en fonction avec `new Function`, puis appele avec les arguments de chaque test. Les resultats sont compares avec `JSON.stringify`, ce qui permet aussi de tester des tableaux.
+Dans `Worker.js`, je construis la fonction a partir du code saisi avec `new Function`. Ensuite, je parcours les tests et j'appelle cette fonction avec les arguments prevus. Pour comparer le resultat obtenu avec celui attendu, j'utilise `JSON.stringify`, ce qui fonctionne aussi pour les tableaux simples.
 
 ```js
 self.onmessage = (e) => {
@@ -365,9 +365,9 @@ self.onmessage = (e) => {
 }
 ```
 
-La console affiche `test result: X/3`, suivi d’une ligne par test, en vert en cas de reussite et en rouge sinon. Si le code ne compile pas ou plante, le message d’erreur s’affiche à la place.
+Le resultat apparait dans la console avec le nombre de tests reussis, puis le detail de chaque test. Les tests valides sont en vert et les autres en rouge. Si une erreur se produit pendant l'execution, son message est affiche.
 
-Le Worker reçoit le code **tel que l’utilisateur l’a ecrit**, sans passer par esbuild : les exercices sont donc prevus pour du JavaScript simple, pas du JSX.
+A noter : le Worker recoit directement le JavaScript de l'editeur. Il ne passe pas par esbuild, donc les exercices attendent des fonctions JavaScript classiques, pas des composants JSX.
 
 <img width="1901" height="816" alt="image" src="https://github.com/user-attachments/assets/4eaa7acf-57b5-4693-80fa-b5b2507f93b7" />
 <img width="610" height="240" alt="image" src="https://github.com/user-attachments/assets/a7b3306d-07a9-421d-a4af-daaeee3f82b7" />
@@ -375,10 +375,10 @@ Le Worker reçoit le code **tel que l’utilisateur l’a ecrit**, sans passer p
 
 # Partie JSX/TSX et React
 
-Le navigateur ne comprend pas le JSX (`<h1>{n}</h1>` dans du JavaScript). Pour permettre l’ecriture de composants React dans l’onglet JavaScript, le code est transforme en JavaScript standard avant son envoi à l’iframe, avec **esbuild-wasm**, une version d’esbuild qui tourne dans le navigateur.
+Le navigateur ne peut pas executer directement du JSX comme `<h1>{n}</h1>`. J'ai donc ajoute **esbuild-wasm** pour transformer le code JSX ou TSX en JavaScript avant de l'envoyer dans l'iframe. La compilation se fait directement dans le navigateur.
 
 ## Compiler avec esbuild-wasm
-Le fichier `Esbuild.js` initialise esbuild une seule fois, puis transforme le code.
+Toute cette partie est dans `Esbuild.js`. J'y initialise esbuild une seule fois, puis j'utilise `transform` pour compiler le code :
 
 ```js
 import * as esbuild from "esbuild-wasm"
@@ -470,7 +470,7 @@ export function generateImportMap(code) {
 - La **promesse** d’initialisation est conservee, et non un simple booleen : deux appels simultanes attendent la meme initialisation au lieu d’appeler `initialize` deux fois.
 
 ## Monter le composant App dans l'iframe
-Apres compilation, `Fixjs` ajoute à la page trois elements : un **import map**, qui indique au navigateur où trouver `react`, un `<script type="module">` contenant le code de l’utilisateur, et un court code qui affiche le composant `App` dans `<div id="root">`.
+Une fois le code compile, `Fixjs` prepare son execution dans l'iframe. Il ajoute un **import map** pour indiquer ou charger React, un script module avec le code de l'utilisateur et le code qui monte le composant `App` dans `<div id="root">`.
 
 ```html
 ----const importMap = generateImportMap(fixjs)
@@ -496,7 +496,7 @@ Apres compilation, `Fixjs` ajoute à la page trois elements : un **import map**,
 - Si le HTML ne contient pas `<div id="root">`, `Fixjs` l’ajoute automatiquement.
 
 ## Afficher les erreurs de compilation
-Lorsque le code est invalide (`let x = ;`), esbuild lance une erreur **dans l’application**, et non dans l’iframe. `window.onerror` ne se declenche donc pas : l’erreur est interceptee dans le `useEffect` de `ShowContent`.
+Si le code contient une erreur de syntaxe, par exemple `let x = ;`, esbuild la detecte pendant la compilation. A ce stade, le code n'est pas encore dans l'iframe : `window.onerror` ne peut donc pas recuperer cette erreur. Je la traite directement dans le `useEffect` de `ShowContent` et j'envoie le message dans la console de l'application.
 
 ```jsx
 useEffect(()=>{
@@ -513,10 +513,10 @@ useEffect(()=>{
    },[props.content,props.extest,props.run])
 ```
 
-`counter` ne change que lorsque la compilation **reussit** : en cas d’erreur, l’iframe n’est pas recreee et l’ancien code ne se relance pas.
+Je ne change `counter` que si la compilation reussit. Si elle echoue, l'iframe garde donc son contenu precedent et l'ancien code n'est pas relance.
 
 ## Tester le JSX et TSX
-Exemple de test : avec `<div id="root"></div>` dans l’onglet HTML (ou ajoute par `Fixjs`), le code suivant s’ecrit dans l’onglet JavaScript :
+Voici un petit test avec un compteur React. Il faut avoir `<div id="root"></div>` dans le HTML ; si cet element manque, `Fixjs` l'ajoute automatiquement. Le composant se met dans l'onglet JavaScript :
 
 ```jsx
 import { useState } from "react"
@@ -540,9 +540,11 @@ function App() {
 # Partie Collaboration en temps reel
 
 
-- **Yjs :** gere la synchronisation des modifications entre les utilisateurs et resout les conflits lorsque plusieurs personnes modifient le code en meme temps.
-- **y-webrtc :** connecte directement les utilisateurs entre eux (peer-to-peer) grâce à un identifiant de salle partage dans l’URL (`?room=`).
-- **y-monaco :** fait le lien entre les documents Yjs et l’editeur Monaco pour synchroniser le contenu et les curseurs en temps reel.
+Pour la collaboration, j'utilise trois bibliotheques :
+
+- **Yjs** garde les documents partages et gere les modifications simultanees.
+- **y-webrtc** permet aux participants de se connecter en peer-to-peer a partir d'un identifiant de salle dans l'URL (`?room=`).
+- **y-monaco** relie les documents Yjs a Monaco pour synchroniser le texte et les curseurs.
 
 ```jsx
 import * as Y from "yjs"
@@ -552,7 +554,7 @@ import { MonacoBinding } from "y-monaco"
 
 ## Creer ou rejoindre une session
 
-Le bouton **Pair Session** demarre une session collaborative. L’application cree une salle, initialise les documents partages avec le code actuel et genere un lien contenant l’identifiant de la salle. Les autres utilisateurs rejoignent la session en ouvrant ce lien. Si la salle existe dejà, son code est conserve au lieu d’etre remplace par le contenu local.
+Avec **Pair Session**, je peux demarrer une session et partager son lien. La salle est creee avec le code actuel dans les documents Yjs. Les autres personnes peuvent rejoindre en ouvrant le lien. Si une salle contient deja du code, je ne le remplace pas par le contenu local du nouvel arrivant.
 
 ```jsx
 export function startSession(roomId, initial) {
@@ -586,7 +588,7 @@ useEffect(()=>{
 
 ## Synchronisation des modifications
 
-Une fois connectes, les utilisateurs peuvent modifier le code simultanement. Chaque modification dans l’onglet actif (HTML, CSS ou JavaScript) est synchronisee automatiquement grâce à Yjs et y-webrtc. Les trois documents partages sont aussi repercutes dans l’etat React, ce qui permet au bouton **Run** d’utiliser toujours la derniere version du code.
+Quand les participants sont dans la meme salle, ils peuvent modifier le code en meme temps. Le contenu de l'onglet actif est synchronise avec Yjs et y-webrtc. Je reporte aussi les trois documents dans l'etat React pour que **Run** utilise la derniere version partagee, et pas une ancienne copie.
 
 ```jsx
 export function bindEditor(session, key, editor) {
@@ -609,7 +611,7 @@ useEffect(()=>{
 
 ## Arreter une session
 
-Le bouton **Stop Session** permet de quitter la salle collaborative et de fermer la connexion. L’identifiant de la salle est ensuite retire de l’URL, et l’utilisateur retrouve le mode d’edition individuel. La deconnexion a egalement lieu lorsque l’utilisateur quitte la page.
+**Stop Session** ferme la connexion et detruit les objets de la session. L'identifiant de la salle est retire de l'URL et l'editeur repasse en mode individuel. Le nettoyage est aussi lance quand on quitte la page.
 
 ```jsx
 export function stopSession(session) {
